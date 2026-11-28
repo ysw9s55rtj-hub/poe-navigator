@@ -26,4 +26,12 @@ contextBridge.exposeInMainWorld("poenav", {
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),
   setPinned: (on: boolean) => ipcRenderer.invoke("overlay:pin", on),
   setPassthrough: (on: boolean) => ipcRenderer.invoke("overlay:passthrough", on),
+  updateStatus: () => ipcRenderer.invoke("update:status"),
+  checkUpdate: () => ipcRenderer.invoke("update:check"),
+  installUpdate: () => ipcRenderer.invoke("update:install"),
+  onUpdateReady: (cb: (version: string) => void) => {
+    const fn = (_e: unknown, v: string) => cb(v);
+    ipcRenderer.on("update:ready", fn);
+    return () => ipcRenderer.removeListener("update:ready", fn);
+  },
 });

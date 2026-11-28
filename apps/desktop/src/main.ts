@@ -11,6 +11,7 @@ import { parseClientLog, parseItemText } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
 import { foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
 import { scanScreen } from "./scan";
+import { download, findUpdate, runInstaller, type UpdateInfo } from "./update";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
 const PREFERRED_PORT = 38787;
@@ -26,6 +27,9 @@ let gameFocused = process.platform !== "win32";
 let pinned = false;
 /** set while the overlay steps aside for a screen scan */
 let scanning = false;
+/** a downloaded update waiting to be installed */
+let update: { info: UpdateInfo; path: string } | undefined;
+let updateStatus = "";
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -241,20 +245,63 @@ async function scanLoot(holdAlt: boolean) {
   }
 }
 
+async function checkUpdates(manual = false) {
+  if (!app.isPackaged) {
+    updateStatus = "Updates only work in the installed app.";
+    return;
+  }
+  try {
+    updateStatus = "Checking for updates…";
+    const info = await findUpdate();
+    if (!info) {
+      updateStatus = `Up to date (version ${app.getVersion()}).`;
+      return;
+    }
+    if (update?.info.version === info.version) return;
+    updateStatus = `Downloading version ${info.version}…`;
+    const path = await download(info);
+    update = { info, path };
+    updateStatus = `Version ${info.version} is ready. Restart to install.`;
+    overlay?.webContents.send("update:ready", info.version);
+    tray?.setContextMenu(trayMenu());
+  } catch (e) {
+    updateStatus = `Update check failed: ${e instanceof Error ? e.message : e}`;
+    if (manual) console.warn(updateStatus);
+  }
+}
+
+function installUpdate(relaunch: boolean) {
+  if (!update) return false;
+  runInstaller(update.path, relaunch);
+  update = undefined;
+  app.quit();
+  return true;
+}
+
+function watchUpdates() {
+  setTimeout(() => settings.autoUpdate && void checkUpdates(), 20_000);
+  setInterval(() => settings.autoUpdate && void checkUpdates(), 6 * 60 * 60 * 1000);
+}
+
+function trayMenu() {
+  return Menu.buildFromTemplate([
+    { label: `Open launcher (${settings.hotkeys.launcher})`, click: () => showOverlay({ view: "launcher" }) },
+    { label: "Settings and hotkeys", click: () => showOverlay({ view: "settings" }) },
+    { type: "separator" },
+    { label: "Open filter folder", click: () => shell.openPath(filterDir()) },
+    update
+      ? { label: `Restart to update to ${update.info.version}`, click: () => installUpdate(true) }
+      : { label: "Check for updates", click: () => void checkUpdates(true).then(() => tray?.setContextMenu(trayMenu())) },
+    { type: "separator" },
+    { label: `Quit (version ${app.getVersion()})`, click: () => app.quit() },
+  ]);
+}
+
 function createTray() {
   const icon = nativeImage.createFromPath(join(__dirname, "../web/icon.png")).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
   tray.setToolTip("POE Navigator");
-  const menu = () =>
-    Menu.buildFromTemplate([
-      { label: `Open launcher (${settings.hotkeys.launcher})`, click: () => showOverlay({ view: "launcher" }) },
-      { label: "Settings and hotkeys", click: () => showOverlay({ view: "settings" }) },
-      { type: "separator" },
-      { label: "Open filter folder", click: () => shell.openPath(filterDir()) },
-      { type: "separator" },
-      { label: "Quit", click: () => app.quit() },
-    ]);
-  tray.setContextMenu(menu());
+  tray.setContextMenu(trayMenu());
   tray.on("click", () => showOverlay({ view: "launcher" }));
 }
 
@@ -293,6 +340,13 @@ ipcMain.handle("game:area", async () => {
   }
 });
 ipcMain.handle("clipboard:read", () => clipboard.readText());
+ipcMain.handle("update:status", () => ({ version: app.getVersion(), ready: update?.info.version, status: updateStatus }));
+ipcMain.handle("update:check", async () => {
+  await checkUpdates(true);
+  tray?.setContextMenu(trayMenu());
+  return { version: app.getVersion(), ready: update?.info.version, status: updateStatus };
+});
+ipcMain.handle("update:install", () => installUpdate(true));
 ipcMain.handle("overlay:pin", (_e, on: boolean) => {
   pinned = !!on;
   if (!pinned) overlay?.setIgnoreMouseEvents(false);
@@ -311,6 +365,7 @@ app.whenReady().then(async () => {
   registerHotkeys();
   watchGameFocus();
   watchClipboard();
+  watchUpdates();
   if (!existsSync(join(app.getPath("userData"), "settings.json"))) {
     saveSettings(settings);
     // first run: show the launcher so people see it exists
@@ -322,6 +377,8 @@ app.on("second-instance", () => showOverlay({ view: "launcher" }));
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   stopKeys();
+  // a downloaded update installs quietly when you quit, and is there next time you start
+  if (update && settings.autoUpdate) runInstaller(update.path, false);
 });
 // keep running in the tray when the overlay window is closed
 app.on("window-all-closed", () => {});

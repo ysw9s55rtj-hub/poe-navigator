@@ -13,7 +13,7 @@ import { HeatmapPage } from "../pages/Heatmap";
 import { FlippingPage } from "../pages/Flipping";
 import { PriceCheckPage } from "../pages/PriceCheck";
 import { CraftPage } from "../pages/Craft";
-import { desktop, type DesktopSettings, type Hotkeys } from "../desktop";
+import { desktop, type DesktopSettings, type Hotkeys, type UpdateStatus } from "../desktop";
 
 type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
 type ToolId = "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
@@ -40,8 +40,19 @@ function useDesktopSettings() {
   return [s, async (n: DesktopSettings) => setS(await desktop!.setSettings(n))] as const;
 }
 
+function useUpdate() {
+  const [u, setU] = useState<UpdateStatus>();
+  useEffect(() => {
+    if (!desktop) return;
+    void desktop.updateStatus().then(setU);
+    return desktop.onUpdateReady(() => void desktop!.updateStatus().then(setU));
+  }, []);
+  return [u, setU] as const;
+}
+
 // ---- launcher: a searchable command palette ----
 function Launcher({ open, hotkeys }: { open: (v: View) => void; hotkeys?: Hotkeys }) {
+  const [update] = useUpdate();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const ref = useRef<HTMLInputElement>(null);
@@ -57,6 +68,12 @@ function Launcher({ open, hotkeys }: { open: (v: View) => void; hotkeys?: Hotkey
   return (
     <div className="ov-launcher" onClick={(e) => e.stopPropagation()}>
       <div className="ov-brand"><img src="/favicon.svg" alt="" width={22} /> POE Navigator</div>
+      {update?.ready && (
+        <div className="ov-update">
+          Version {update.ready} is ready.
+          <button className="primary" onClick={() => desktop?.installUpdate()}>Restart to update</button>
+        </div>
+      )}
       <input
         ref={ref}
         placeholder="Type to find a tool…"
@@ -133,6 +150,8 @@ function toAccelerator(e: React.KeyboardEvent): string | undefined {
 function SettingsView() {
   const [s, save] = useDesktopSettings();
   const [recording, setRecording] = useState<keyof Hotkeys>();
+  const [update, setUpdate] = useUpdate();
+  const [checking, setChecking] = useState(false);
   if (!desktop) return <div className="ov-panel-body pad">Settings are available in the desktop app.</div>;
   if (!s) return <div className="ov-panel-body pad muted">Loading…</div>;
   const rows: [keyof Hotkeys, string][] = [
@@ -167,6 +186,14 @@ function SettingsView() {
       <div className="muted small">Only the launcher works everywhere. The other hotkeys are active only while Path of Exile 2 is in front, so they never get in the way of typing in other apps.</div>
       <h3>Behaviour</h3>
       <label className="check"><input type="checkbox" checked={s.watchClipboard} onChange={(e) => save({ ...s, watchClipboard: e.target.checked })} /> Price any item I copy with Ctrl + C</label>
+      <h3>Updates</h3>
+      <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={(e) => save({ ...s, autoUpdate: e.target.checked })} /> Download new versions automatically and install them when I restart</label>
+      <div className="toolbar">
+        <span className="muted">Version {update?.version ?? "?"}</span>
+        <button disabled={checking} onClick={async () => { setChecking(true); setUpdate(await desktop!.checkUpdate()); setChecking(false); }}>{checking ? "Checking…" : "Check now"}</button>
+        {update?.ready && <button className="primary" onClick={() => desktop!.installUpdate()}>Restart to update to {update.ready}</button>}
+      </div>
+      {update?.status && <div className="muted small">{update.status}</div>}
     </div>
   );
 }

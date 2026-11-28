@@ -377,3 +377,6 @@ html.overlay-mode, html.overlay-mode body { background: transparent; overflow: h
 .up { color: var(--up); }
 @media (max-width: 1200px) { .cr { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 800px) { .cr { grid-template-columns: 1fr; } }
+.ov-update { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(217,164,65,0.12); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+.ov-update button.primary, .ov-settings button.primary { background: var(--accent); color: #1a1406; border-color: var(--accent); }
+.profile-bar input { width: 190px; }
