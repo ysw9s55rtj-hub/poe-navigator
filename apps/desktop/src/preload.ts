@@ -18,4 +18,12 @@ contextBridge.exposeInMainWorld("poenav", {
   setSettings: (s: unknown) => ipcRenderer.invoke("settings:set", s),
   saveFilter: (name: string, text: string) => ipcRenderer.invoke("filter:save", name, text),
   filterDir: () => ipcRenderer.invoke("filter:dir"),
+  listFilters: () => ipcRenderer.invoke("filter:list"),
+  readFilter: (name: string) => ipcRenderer.invoke("filter:read", name),
+  openFilterDir: () => ipcRenderer.invoke("filter:open-dir"),
+  scanLoot: (holdAlt: boolean) => ipcRenderer.invoke("loot:scan", holdAlt),
+  gameArea: () => ipcRenderer.invoke("game:area"),
+  readClipboard: () => ipcRenderer.invoke("clipboard:read"),
+  setPinned: (on: boolean) => ipcRenderer.invoke("overlay:pin", on),
+  setPassthrough: (on: boolean) => ipcRenderer.invoke("overlay:passthrough", on),
 });

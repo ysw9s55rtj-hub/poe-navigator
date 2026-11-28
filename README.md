@@ -40,7 +40,7 @@ Download the installer from the latest **Windows app** run under the repo's Acti
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
 | Esc | Closes the overlay |
 
-Only the launcher hotkey works everywhere. The others are registered only while Path of Exile 2 is the window in front, so Shift+1 still types `!` in other apps. Hotkeys can be changed under the tray icon's Settings. The loot filter page gets a **Save to game folder** button that writes into `Documents/My Games/Path of Exile 2`.
+Only the launcher hotkey works everywhere. The others are registered only while Path of Exile 2 is the window in front, so Shift+1 still types `!` in other apps. Hotkeys can be changed under the tray icon's Settings. The loot filter panel (Ctrl+Shift+F) docks on the right so the ground stays visible. **Scan loot** reads the item labels on screen with Windows' built-in text recognition (holding Alt so every label shows), and each item is drawn the way your filter shows it. Click one to restyle or hide it for this filter or for all filters. Area level comes from the game's `Client.txt`. Changes save automatically to `Documents/My Games/Path of Exile 2/POE Navigator.filter`. Pin the panel to keep it open while you play.
 
 Build it locally on Windows with `npm run desktop:dist`. The installer lands in `apps/desktop/release/`.
 

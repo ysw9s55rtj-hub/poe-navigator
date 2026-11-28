@@ -61,6 +61,11 @@ export function foregroundProcess(): Promise<string> {
   );
 }
 
+/** Full path of the running game's .exe, if the game is running. */
+export function gameExePath(): Promise<string> {
+  return run("$r=(Get-Process | Where-Object { $_.ProcessName -like 'PathOfExile*' } | Select-Object -First 1).Path");
+}
+
 /** Path of Exile 2 runs as PathOfExile.exe, PathOfExileSteam.exe, PathOfExile_x64*.exe … */
 export const isGameProcess = (name: string) => /^pathofexile/i.test(name);
 

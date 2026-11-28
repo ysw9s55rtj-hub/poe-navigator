@@ -22,7 +22,7 @@ const TOOLS: Tool[] = [
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
   { id: "regex", label: "Regex", hint: "Waystone, tablet, relic and vendor searches", hotkey: "regex", render: () => <RegexPage /> },
-  { id: "loot-filter", label: "Loot filter", hint: "Overrides, price tiers, save to game", hotkey: "lootFilter", render: () => <LootFilterPage /> },
+  { id: "loot-filter", label: "Loot filter", hint: "Scan loot, restyle or hide items, price tiers", hotkey: "lootFilter", render: () => <LootFilterPage /> },
   { id: "heatmap", label: "Heatmap", hint: "Where the market is moving", render: () => <HeatmapPage /> },
   { id: "flipping", label: "Flipping", hint: "Spreads and weekly lows", render: () => <FlippingPage /> },
   { id: "price-check", label: "Price check", hint: "Paste any item", hotkey: "priceCheck", render: () => <PriceCheckPage /> },
@@ -206,21 +206,51 @@ export function Overlay() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const [pinned, setPinned] = useState(false);
+  const [seeThrough, setSeeThrough] = useState(false);
+  const passthrough = useRef(false);
+  useEffect(() => {
+    // a pinned panel stays put while you play: clicks outside it go to the game
+    desktop?.setPinned(pinned);
+    if (!pinned || !desktop) return;
+    const onMove = (e: MouseEvent) => {
+      const outside = !(e.target as Element | null)?.closest?.(".ov-panel");
+      if (outside !== passthrough.current) {
+        passthrough.current = outside;
+        void desktop!.setPassthrough(outside);
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      passthrough.current = false;
+      void desktop!.setPassthrough(false);
+    };
+  }, [pinned]);
+  useEffect(() => { if (!view) { setPinned(false); setSeeThrough(false); } }, [view]);
+
   const close = () => (desktop ? desktop.hide() : setView("launcher"));
   if (!view) return null;
   const tool = TOOLS.find((t) => t.id === view);
-  const dim = view !== "price";
+  const docked = view === "loot-filter";
+  const dim = view !== "price" && !docked;
 
   return (
-    <div className={`ov-root ${dim ? "dim" : ""}`} onClick={close}>
+    <div className={`ov-root ${dim ? "dim" : ""}`} onClick={() => !pinned && close()}>
       {view === "launcher" && <Launcher open={setView} hotkeys={settings?.hotkeys} />}
       {view === "welcome" && <Welcome hotkeys={settings?.hotkeys} open={setView} />}
       {view === "price" && <PricePopup text={text} cursor={cursor} />}
       {(tool || view === "settings") && (
-        <div className="ov-panel" onClick={(e) => e.stopPropagation()}>
+        <div className={`ov-panel ${docked ? "dock-right" : ""} ${seeThrough ? "see-through" : ""}`} onClick={(e) => e.stopPropagation()}>
           <div className="ov-panel-head">
             <button className="ov-back" onClick={() => setView("launcher")} title="All tools">☰</button>
             <b>{tool?.label ?? "Settings"}</b>
+            {docked && (
+              <>
+                <button className={pinned ? "on" : ""} onClick={() => setPinned(!pinned)} title="Pin: keep this open and let clicks outside it reach the game">📌</button>
+                <button className={seeThrough ? "on" : ""} onClick={() => setSeeThrough(!seeThrough)} title="See-through: fade the panel until you point at it">👁</button>
+              </>
+            )}
             <span className="spacer" />
             <select value={league} onChange={(e) => setLeague(e.target.value)}>
               {leagues.map((l) => <option key={l.slug} value={l.name}>{l.name}</option>)}

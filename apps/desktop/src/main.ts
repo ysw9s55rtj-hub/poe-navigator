@@ -3,13 +3,14 @@
 
 import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from "electron";
 import { serve } from "@hono/node-server";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { app as api, serveWebApp } from "@poe-nav/server";
-import { parseItemText } from "@poe-nav/core";
+import { parseClientLog, parseItemText } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
-import { foregroundProcess, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
+import { foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
+import { scanScreen } from "./scan";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
 const PREFERRED_PORT = 38787;
@@ -21,6 +22,10 @@ let baseUrl = "";
 let lastClipboard = "";
 /** whether Path of Exile 2 is the window in front (always true off Windows, for development) */
 let gameFocused = process.platform !== "win32";
+/** pinned panels stay open when you click back into the game */
+let pinned = false;
+/** set while the overlay steps aside for a screen scan */
+let scanning = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -67,7 +72,7 @@ function createOverlay() {
   overlay.loadURL(`${baseUrl}/overlay`);
   overlay.on("blur", () => {
     // clicking back into the game closes the overlay, like an in-game panel
-    if (overlay?.isVisible()) hideOverlay();
+    if (overlay?.isVisible() && !pinned && !scanning) hideOverlay();
   });
   overlay.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
@@ -88,6 +93,8 @@ function showOverlay(req: ShowRequest) {
 }
 
 function hideOverlay() {
+  pinned = false;
+  overlay?.setIgnoreMouseEvents(false);
   overlay?.webContents.send("overlay:hide");
   overlay?.hide();
 }
@@ -183,6 +190,57 @@ function filterDir() {
   return join(app.getPath("documents"), "My Games", "Path of Exile 2");
 }
 
+const safeFilterName = (name: string) => basename(name).replace(/[\\/:*?"<>|]/g, "_").replace(/\.filter$/i, "") + ".filter";
+
+function listFilters() {
+  const dir = filterDir();
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.toLowerCase().endsWith(".filter"))
+    .map((f) => ({ name: f, modified: statSync(join(dir, f)).mtimeMs }))
+    .sort((a, b) => b.modified - a.modified);
+}
+
+async function clientLogPath(): Promise<string | undefined> {
+  const candidates: string[] = [];
+  const exe = await gameExePath();
+  if (exe) candidates.push(join(dirname(exe), "logs", "Client.txt"), join(dirname(exe), "logs", "LatestClient.txt"));
+  for (const root of ["C:\\Program Files (x86)", "C:\\Program Files"]) {
+    candidates.push(join(root, "Steam", "steamapps", "common", "Path of Exile 2", "logs", "Client.txt"));
+    candidates.push(join(root, "Grinding Gear Games", "Path of Exile 2", "logs", "Client.txt"));
+  }
+  return candidates.find((c) => existsSync(c));
+}
+
+/** The last part of a (possibly huge) log file. */
+function readTail(path: string, bytes = 512 * 1024): string {
+  const size = statSync(path).size;
+  const len = Math.min(size, bytes);
+  const buf = Buffer.alloc(len);
+  const fd = openSync(path, "r");
+  try {
+    readSync(fd, buf, 0, len, size - len);
+  } finally {
+    closeSync(fd);
+  }
+  return buf.toString("utf8");
+}
+
+async function scanLoot(holdAlt: boolean) {
+  if (!overlay) return { lines: [], error: "Overlay is not ready" };
+  scanning = true;
+  try {
+    // step aside so the game is in front (it has to be focused to show labels while Alt is held)
+    overlay.hide();
+    await sleep(180);
+    return await scanScreen(holdAlt);
+  } finally {
+    overlay.show();
+    overlay.focus();
+    scanning = false;
+  }
+}
+
 function createTray() {
   const icon = nativeImage.createFromPath(join(__dirname, "../web/icon.png")).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
@@ -210,14 +268,40 @@ ipcMain.handle("settings:set", (_e, s: Settings) => {
   return settings;
 });
 ipcMain.handle("filter:save", (_e, name: string, text: string) => {
-  const safe = name.replace(/[\\/:*?"<>|]/g, "_").replace(/\.filter$/i, "") + ".filter";
   const dir = filterDir();
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  const path = join(dir, safe);
+  const path = join(dir, safeFilterName(name));
   writeFileSync(path, text, "utf8");
   return path;
 });
 ipcMain.handle("filter:dir", () => filterDir());
+ipcMain.handle("filter:list", () => listFilters());
+ipcMain.handle("filter:read", (_e, name: string) => readFileSync(join(filterDir(), safeFilterName(name)), "utf8"));
+ipcMain.handle("filter:open-dir", () => {
+  const dir = filterDir();
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  return shell.openPath(dir);
+});
+ipcMain.handle("loot:scan", (_e, holdAlt: boolean) => scanLoot(!!holdAlt));
+ipcMain.handle("game:area", async () => {
+  const path = await clientLogPath();
+  if (!path) return { error: "Couldn't find the game's Client.txt. Start the game once, then try again." };
+  try {
+    return parseClientLog(readTail(path));
+  } catch (e) {
+    return { error: String(e) };
+  }
+});
+ipcMain.handle("clipboard:read", () => clipboard.readText());
+ipcMain.handle("overlay:pin", (_e, on: boolean) => {
+  pinned = !!on;
+  if (!pinned) overlay?.setIgnoreMouseEvents(false);
+  return pinned;
+});
+// while pinned, clicks outside the panel go through to the game
+ipcMain.handle("overlay:passthrough", (_e, on: boolean) => {
+  overlay?.setIgnoreMouseEvents(!!on && pinned, { forward: true });
+});
 
 app.whenReady().then(async () => {
   settings = loadSettings();

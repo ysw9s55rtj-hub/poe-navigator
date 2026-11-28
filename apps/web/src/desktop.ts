@@ -31,6 +31,15 @@ export interface DesktopBridge {
   setSettings(s: DesktopSettings): Promise<DesktopSettings>;
   saveFilter(name: string, text: string): Promise<string>;
   filterDir(): Promise<string>;
+  listFilters(): Promise<{ name: string; modified: number }[]>;
+  readFilter(name: string): Promise<string>;
+  openFilterDir(): Promise<string>;
+  /** read item labels off the screen; holdAlt makes the game show every label */
+  scanLoot(holdAlt: boolean): Promise<{ lines: string[]; error?: string }>;
+  gameArea(): Promise<{ name?: string; id?: string; level?: number; error?: string }>;
+  readClipboard(): Promise<string>;
+  setPinned(on: boolean): Promise<boolean>;
+  setPassthrough(on: boolean): Promise<void>;
 }
 
 export const desktop: DesktopBridge | undefined = (globalThis as { poenav?: DesktopBridge }).poenav;
