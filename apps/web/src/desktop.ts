@@ -49,6 +49,12 @@ export interface DesktopBridge {
   readClipboard(): Promise<string>;
   setPinned(on: boolean): Promise<boolean>;
   setPassthrough(on: boolean): Promise<void>;
+  /** show or hide the small in-game campaign guide (toggles when on is left out) */
+  toggleHud(on?: boolean): Promise<boolean>;
+  resizeHud(height: number): Promise<void>;
+  moveHud(dx: number, dy: number, done?: boolean): Promise<void>;
+  /** open the full campaign guide in the overlay */
+  expandHud(): Promise<void>;
   updateStatus(): Promise<UpdateStatus>;
   checkUpdate(): Promise<UpdateStatus>;
   installUpdate(): Promise<boolean>;

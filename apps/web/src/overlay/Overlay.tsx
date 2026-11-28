@@ -21,7 +21,7 @@ type ToolId = "campaign" | "economy" | "invest" | "craft" | "regex" | "loot-filt
 
 interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
 const TOOLS: Tool[] = [
-  { id: "campaign", label: "Campaign guide", hint: "Step-by-step route that follows you through the acts", hotkey: "campaign", render: () => <CampaignPage compact /> },
+  { id: "campaign", label: "Campaign guide", hint: "Route for every act; Ctrl+Shift+G for the small in-game version", render: () => <CampaignPage inOverlay /> },
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
   { id: "craft", label: "Craft", hint: "Crafting bench and cost simulator", render: () => <CraftPage /> },
@@ -158,7 +158,7 @@ function SettingsView() {
   if (!s) return <div className="ov-panel-body pad muted">Loading…</div>;
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
-    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Campaign guide"],
+    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"],
   ];
   return (
     <div className="ov-settings">
@@ -218,6 +218,11 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
 
 export function Overlay() {
   const params = new URLSearchParams(location.search);
+  if (params.get("hud") === "campaign") return <CampaignPage mini />;
+  return <OverlayMain params={params} />;
+}
+
+function OverlayMain({ params }: { params: URLSearchParams }) {
   const [view, setView] = useState<View | undefined>(desktop ? undefined : ((params.get("view") as View) ?? "launcher"));
   const [text, setText] = useState(params.get("text") ?? "");
   const [cursor, setCursor] = useState<{ x: number; y: number }>();

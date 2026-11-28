@@ -25,6 +25,8 @@ export interface Settings {
   watchClipboard: boolean;
   /** download new versions in the background and install them on restart */
   autoUpdate: boolean;
+  /** where the small in-game campaign guide sits (screen pixels) */
+  hud?: { x: number; y: number; width: number };
 }
 
 export const DEFAULTS: Settings = {

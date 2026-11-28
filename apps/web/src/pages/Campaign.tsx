@@ -42,6 +42,15 @@ function useStored<T>(key: string, initial: T) {
     }
   });
   useEffect(() => localStorage.setItem(key, JSON.stringify(v)), [key, v]);
+  // the small in-game window and the overlay share storage: pick up each other's changes
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key !== key || e.newValue === null) return;
+      try { setV(JSON.parse(e.newValue) as T); } catch { /* ignore */ }
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, [key]);
   return [v, setV] as const;
 }
 
@@ -254,7 +263,7 @@ function Filters({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (p: Prefs) => vo
   );
 }
 
-export function CampaignPage({ compact: compactProp }: { compact?: boolean } = {}) {
+export function CampaignPage({ mini, inOverlay }: { mini?: boolean; inOverlay?: boolean } = {}) {
   const { data, error } = useCampaign();
   const [doneList, setDoneList] = useStored<string[]>("campaign:done", []);
   const done = useMemo(() => new Set(doneList), [doneList]);
@@ -264,8 +273,6 @@ export function CampaignPage({ compact: compactProp }: { compact?: boolean } = {
   const [act, setAct] = useState(pos.act);
   const [run, setRun] = useStored<Run>("campaign:run", { splits: {} });
   const [live, setLive] = useState<Live>({});
-  const [compact, setCompact] = useStored("campaign:compact", !!compactProp);
-  const isCompact = compactProp !== undefined ? compact : false;
   const zoneEls = useRef(new Map<string, HTMLElement>());
 
   const toggle = useCallback((id: string) => setDoneList((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])), [setDoneList]);
@@ -330,37 +337,7 @@ export function CampaignPage({ compact: compactProp }: { compact?: boolean } = {
     refEl: (el: HTMLElement | null) => { if (el) zoneEls.current.set(`${ai}-${zi}`, el); },
   });
 
-  // ---- compact overlay card: this zone and the next ----
-  if (isCompact) {
-    const flat = data.acts.flatMap((x, ai) => x.zones.map((_, zi) => ({ act: ai, zone: zi })));
-    const idx = Math.max(0, flat.findIndex((f) => f.act === pos.act && f.zone === pos.zone));
-    const step = (d: number) => moveTo(flat[Math.min(flat.length - 1, Math.max(0, idx + d))], false);
-    const next = flat[idx + 1];
-    const adv = live.character && (live.areaLevel ?? (curZone && zoneLevel(curZone)))
-      ? levelAdvice(live.character.level, (live.areaLevel ?? zoneLevel(curZone!))!) : undefined;
-    return (
-      <div className="cg cg-compact">
-        <div className="toolbar">
-          <button onClick={() => step(-1)} title="Previous zone">◀</button>
-          <b className="cg-compact-title">{data.acts[pos.act].num ? `Act ${data.acts[pos.act].num}` : data.acts[pos.act].title}</b>
-          <div className="cg-bar"><div style={{ width: `${pct(pos.act)}%` }} /></div>
-          <button onClick={() => step(1)} title="Next zone">▶</button>
-          <button onClick={() => setCompact(false)} title="Show the whole act">Full guide</button>
-        </div>
-        {adv && adv.kind !== "ok" && <div className={`cg-adv ${adv.kind}`}>{adv.text}</div>}
-        {!desktop || live.area ? null : <div className="muted small">Enter a zone in the game and this jumps to it.</div>}
-        {curZone && <Zone {...zoneProps(curZone, pos.act, pos.zone)} compact />}
-        {next && (
-          <div className="cg-next">
-            <span className="muted small">Next</span>
-            <button className="linkish" onClick={() => moveTo(next, false)}>{data.acts[next.act].zones[next.zone].name}</button>
-            {data.acts[next.act].zones[next.zone].lvl && <span className="muted small"> · Lvl {data.acts[next.act].zones[next.zone].lvl}</span>}
-          </div>
-        )}
-        {credit}
-      </div>
-    );
-  }
+  if (mini) return <Hud data={data} pos={pos} moveTo={moveTo} done={done} toggle={toggle} prefs={p} live={live} />;
 
   return (
     <div className="page single wide">
@@ -394,7 +371,11 @@ export function CampaignPage({ compact: compactProp }: { compact?: boolean } = {
               <div className="muted small">{a.levels ? `Level ${a.levels} · ` : ""}{pct(act)}% done</div>
             </div>
             <span className="spacer" />
-            {compactProp !== undefined && <button onClick={() => setCompact(true)}>Compact view</button>}
+            {inOverlay && desktop && (
+              <button className="primary" onClick={() => { void desktop!.toggleHud(true); void desktop!.hide(); }} title="A small guide that stays on screen while you play (Ctrl+Shift+G)">
+                Small in-game guide
+              </button>
+            )}
           </div>
           <Filters prefs={p} setPrefs={setPrefs} />
           {a.rewards.length > 0 && (
@@ -425,6 +406,74 @@ export function CampaignPage({ compact: compactProp }: { compact?: boolean } = {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+// ---- the small in-game guide: zone, the next few steps, the next zone ----
+
+const HUD_STEPS = 4;
+
+function Hud({ data, pos, moveTo, done, toggle, prefs, live }: {
+  data: CampaignData; pos: ZonePos; moveTo: (p: ZonePos, scroll?: boolean) => void; done: Set<string>;
+  toggle: (id: string) => void; prefs: Prefs; live: Live;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    document.documentElement.classList.add("hud-mode");
+    const el = ref.current;
+    if (!el || !desktop) return;
+    const ro = new ResizeObserver(() => void desktop!.resizeHud(el.offsetHeight + 2));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const drag = useRef<{ x: number; y: number }>(undefined);
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest("button")) return;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    drag.current = { x: e.screenX, y: e.screenY };
+  };
+  const onMove = (e: React.PointerEvent, done = false) => {
+    if (!drag.current) return;
+    const dx = e.screenX - drag.current.x;
+    const dy = e.screenY - drag.current.y;
+    drag.current = done ? undefined : { x: e.screenX, y: e.screenY };
+    if (dx || dy || done) void desktop?.moveHud(dx, dy, done);
+  };
+
+  const flat = useMemo(() => data.acts.flatMap((x, ai) => x.zones.map((_, zi) => ({ act: ai, zone: zi }))), [data]);
+  const idx = Math.max(0, flat.findIndex((f) => f.act === pos.act && f.zone === pos.zone));
+  const go = (d: number) => moveTo(flat[Math.min(flat.length - 1, Math.max(0, idx + d))], false);
+  const zone = data.acts[pos.act]?.zones[pos.zone];
+  const next = flat[idx + 1] && data.acts[flat[idx + 1].act].zones[flat[idx + 1].zone];
+  if (!zone) return null;
+  const steps = zone.items.filter(isStep).filter((s) => !(prefs.altRun && s.opt));
+  const left = steps.filter((s) => !done.has(s.id));
+  const area = live.areaLevel ?? zoneLevel(zone);
+  const adv = live.character && area ? levelAdvice(live.character.level, area) : undefined;
+  const actName = data.acts[pos.act].num ? `Act ${data.acts[pos.act].num}` : "Interludes";
+
+  return (
+    <div ref={ref} className="cg-hud">
+      <div className="cg-hud-head" onPointerDown={onDown} onPointerMove={(e) => onMove(e)} onPointerUp={(e) => onMove(e, true)} title="Drag to move">
+        <span className="cg-hud-zone">{zone.name}</span>
+        <span className="cg-hud-meta">{actName}{zone.lvl ? ` · ${zone.lvl}` : ""}</span>
+        <span className="spacer" />
+        <button onClick={() => go(-1)} title="Previous zone">‹</button>
+        <button onClick={() => go(1)} title="Next zone">›</button>
+        {desktop && <button onClick={() => void desktop!.expandHud()} title="Open the full guide">⤢</button>}
+        {desktop && <button onClick={() => void desktop!.toggleHud(false)} title="Close (Ctrl+Shift+G)">✕</button>}
+      </div>
+      {adv && adv.kind !== "ok" && <div className={`cg-hud-adv ${adv.kind}`}>{adv.kind === "over" ? `Over-levelled by ${live.character!.level - area!}` : `Under-levelled by ${area! - live.character!.level}`}</div>}
+      {left.slice(0, HUD_STEPS).map((s) => (
+        <label key={s.id} className="cg-hud-step">
+          <input type="checkbox" checked={false} onChange={() => toggle(s.id)} />
+          <span><Segs segs={s.segs} /></span>
+        </label>
+      ))}
+      {left.length > HUD_STEPS && <div className="cg-hud-more">+{left.length - HUD_STEPS} more</div>}
+      {steps.length > 0 && left.length === 0 && <div className="cg-hud-done">Zone done ✓</div>}
+      {next && <div className="cg-hud-next">Next: <b>{next.name}</b></div>}
     </div>
   );
 }

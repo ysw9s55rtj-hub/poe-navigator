@@ -37,7 +37,7 @@ Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](ht
 | Ctrl+Shift+Space | Launcher: a searchable list of every tool |
 | Ctrl+D | Copies the item under the cursor and shows its price next to it |
 | Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
-| Ctrl+Shift+G | Campaign guide |
+| Ctrl+Shift+G | Small in-game campaign guide (press again to hide) |
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
 | Esc | Closes the overlay |
 
@@ -59,7 +59,7 @@ The **Campaign** page has the whole route for Acts I–IV and the Interludes as 
 - **Run timer** with a split for each act.
 - **Right now** shows your area, character level and whether you're over- or under-levelled for it (the experience penalty starts past 3 + level/16).
 
-In the desktop app, Ctrl+Shift+G opens a compact card with the steps for the zone you're in and the next zone. It reads `Client.txt`, so it moves along by itself as you go through the campaign (repeat visits to a town move forward, hideouts and maps are ignored). Pin it to keep it on screen while you play.
+In the desktop app, Ctrl+Shift+G toggles a small guide (300 px wide) that stays on screen while you play: the zone you're in, its next few steps (click to tick), an over/under-level warning and the next zone. It's its own little window that never takes focus, so the game keeps your keyboard and the guide stays up while you use the other tools. Drag its title bar to move it; the position is remembered. It reads `Client.txt`, so it moves along by itself as you go through the campaign (repeat visits to a town move forward, hideouts and maps are ignored). ⤢ opens the full guide.
 
 The route and notes come from the [PoE2 Guide by domistae](https://github.com/domistae/poe2-leveling) (MIT licence, Copyright (c) 2026 domistae). `node scripts/build-campaign-data.mjs [commit]` turns their act pages into `apps/web/public/data/campaign-poe2.json`; our app draws it with its own UI. Corrections are best sent upstream so everyone benefits.
 

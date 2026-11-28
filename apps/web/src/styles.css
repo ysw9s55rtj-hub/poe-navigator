@@ -460,15 +460,26 @@ html.overlay-mode, html.overlay-mode body { background: transparent; overflow: h
 .cg-splits td:last-child { text-align: right; }
 .cg-splits tr.current td:first-child { color: var(--accent); font-weight: 600; }
 .cg-credit { margin-top: 8px; }
-.cg-compact { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
-.cg-compact .toolbar { flex-wrap: nowrap; }
-.cg-compact-title { white-space: nowrap; }
-.cg-compact .cg-zone { padding: 8px 10px; }
-.cg-compact .cg-note { margin-left: 20px; }
-.cg-next { display: flex; align-items: baseline; gap: 8px; padding: 0 4px; }
-.ov-panel.dock-right:has(.cg-compact) { width: min(440px, 92vw); bottom: auto; max-height: 94vh; }
 @media (max-width: 1100px) { .cg { grid-template-columns: 1fr; } .cg-rail, .cg-side { position: static; max-height: none; } }
 .cg .spacer { flex: 1; }
-.cg-compact { width: 100%; }
-.cg-compact > * { width: 100%; }
-.cg-compact .cg-bar { flex: 1; }
+
+/* small in-game campaign guide (its own little window) */
+html.hud-mode, html.hud-mode body { background: transparent; overflow: hidden; }
+.cg-hud { width: 100%; background: rgba(12, 13, 18, 0.82); border: 1px solid rgba(217, 164, 65, 0.45); border-radius: 8px; font-size: 12px; line-height: 1.35; padding-bottom: 5px; user-select: none; }
+.cg-hud-head { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; cursor: grab; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.cg-hud-head:active { cursor: grabbing; }
+.cg-hud-zone { color: var(--accent); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cg-hud-meta { color: var(--muted); white-space: nowrap; font-size: 11px; }
+.cg-hud-head .spacer { flex: 1; }
+.cg-hud-head button { padding: 0 6px; font-size: 12px; line-height: 18px; background: transparent; border-color: transparent; color: var(--muted); }
+.cg-hud-head button:hover { color: var(--text); border-color: var(--line); }
+.cg-hud-step { display: flex; gap: 6px; align-items: flex-start; padding: 3px 8px 0; cursor: pointer; }
+.cg-hud-step input { margin: 2px 0 0; width: 12px; height: 12px; accent-color: var(--up); flex: none; }
+.cg-hud .cg-reward { font-size: 10px; line-height: 14px; padding: 0 5px; }
+.cg-hud .cg-opt { font-size: 9px; }
+.cg-hud-more, .cg-hud-done, .cg-hud-next { padding: 3px 8px 0; color: var(--muted); }
+.cg-hud-done { color: var(--up); }
+.cg-hud-next b { color: var(--text); font-weight: 600; }
+.cg-hud-adv { margin: 4px 8px 0; padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+.cg-hud-adv.over { background: #3a2d10; color: var(--accent); }
+.cg-hud-adv.under { background: #3a1a18; color: var(--down); }
