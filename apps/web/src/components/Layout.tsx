@@ -1,0 +1,36 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { useLeague } from "../hooks";
+
+export function Layout() {
+  const { leagues, league, setLeague, error } = useLeague();
+  return (
+    <div className="app">
+      <header className="topbar">
+        <NavLink to="/" className="brand">
+          <img src="/favicon.svg" alt="" width={26} height={26} /> POE Navigator
+        </NavLink>
+        <nav>
+          <NavLink to="/" end>Economy</NavLink>
+          <NavLink to="/heatmap">Heatmap</NavLink>
+          <NavLink to="/flipping">Flipping</NavLink>
+          <NavLink to="/regex">Regex</NavLink>
+        </nav>
+        <label className="league">
+          League
+          <select value={league} onChange={(e) => setLeague(e.target.value)}>
+            {leagues.map((l) => (
+              <option key={l.slug} value={l.name}>{l.name}</option>
+            ))}
+          </select>
+        </label>
+      </header>
+      {error && <div className="banner error">Couldn't load leagues: {error}</div>}
+      <main>
+        <Outlet />
+      </main>
+      <footer>
+        Prices from poe.ninja. POE Navigator is a fan project and is not affiliated with Grinding Gear Games.
+      </footer>
+    </div>
+  );
+}

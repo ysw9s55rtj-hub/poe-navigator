@@ -1,0 +1,16 @@
+{
+  "name": "@poe-nav/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@poe-nav/core": "*",
+    "hono": "^4.13.23",
+    "tsx": "^4.20.0"
+  }
+}

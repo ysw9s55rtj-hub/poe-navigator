@@ -1,0 +1,433 @@
+{
+ "core": {
+  "items": [
+   {
+    "id": "divine",
+    "name": "Divine Orb",
+    "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png",
+    "category": "Currency",
+    "detailsId": "divine-orb"
+   },
+   {
+    "id": "exalted",
+    "name": "Exalted Orb",
+    "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png",
+    "category": "Currency",
+    "detailsId": "exalted-orb"
+   },
+   {
+    "id": "chaos",
+    "name": "Chaos Orb",
+    "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png",
+    "category": "Currency",
+    "detailsId": "chaos-orb"
+   }
+  ],
+  "rates": {
+   "exalted": 532.5,
+   "chaos": 7.09
+  },
+  "primary": "divine",
+  "secondary": "chaos"
+ },
+ "lines": [
+  {
+   "id": 727,
+   "itemId": "Redbeak Shortsword",
+   "detailsId": "redbeak-shortsword",
+   "name": "Redbeak",
+   "baseType": "Shortsword",
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9PbmVIYW5kU3dvcmRzL1VuaXF1ZXMvUmVkYmVhayIsInciOjIsImgiOjMsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/33c430b8b4/Redbeak.png",
+   "flavourText": "As battle calms, blood turns to rust.",
+   "levelRequired": 0,
+   "category": "[Sword|One Hand Sword]",
+   "primaryValue": 5467,
+   "listingCount": 12,
+   "corrupted": false,
+   "sparkLine": {
+    "totalChange": -0.18,
+    "data": [
+     0,
+     1.0,
+     null,
+     -1.99,
+     -1.22,
+     null,
+     -0.18
+    ]
+   },
+   "explicitModifiers": [
+    {
+     "text": "Adds (4-6) to (7-10) [Physical|Physical] Damage",
+     "optional": false,
+     "statIds": [
+      "local_minimum_added_physical_damage",
+      "local_maximum_added_physical_damage"
+     ]
+    },
+    {
+     "text": "10% increased [Attack] Speed",
+     "optional": false,
+     "statIds": [
+      "local_attack_speed_+%"
+     ]
+    },
+    {
+     "text": "Gain 3 Life per enemy killed",
+     "optional": false,
+     "statIds": [
+      "base_life_gained_on_enemy_death"
+     ]
+    },
+    {
+     "text": "100% increased [Attack|Attack] Damage while on [LowLife|Low Life]",
+     "optional": false,
+     "statIds": [
+      "attack_damage_+%_when_on_low_life"
+     ]
+    }
+   ],
+   "propertyModifiers": [
+    {
+     "text": "[Physical] Damage: (10-13)-(16-23)",
+     "optional": false
+    },
+    {
+     "text": "[Critical|Critical Hit] Chance: 5%",
+     "optional": false
+    },
+    {
+     "text": "[Lightning|Lightning] Damage: 1-30",
+     "optional": true
+    },
+    {
+     "text": "Attacks per Second: 1.71",
+     "optional": false
+    }
+   ],
+   "requirementModifiers": [
+    {
+     "text": "Level: (30-50)",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": 732,
+   "itemId": "Bluetongue Shortsword",
+   "detailsId": "bluetongue-shortsword",
+   "name": "Bluetongue",
+   "baseType": "Shortsword",
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9PbmVIYW5kU3dvcmRzL1VuaXF1ZXMvQmx1ZXRvbmd1ZSIsInciOjIsImgiOjMsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/3fdac0787b/Bluetongue.png",
+   "flavourText": "War inevitably takes an untold toll on the soul.",
+   "levelRequired": 0,
+   "category": "[Sword|One Hand Sword]",
+   "primaryValue": 5467,
+   "listingCount": 13,
+   "corrupted": false,
+   "sparkLine": {
+    "totalChange": -0.18,
+    "data": [
+     0,
+     1.0,
+     null,
+     -1.99,
+     -1.22,
+     null,
+     -0.18
+    ]
+   },
+   "explicitModifiers": [
+    {
+     "text": "Adds (4-6) to (7-10) [Physical|Physical] Damage",
+     "optional": false,
+     "statIds": [
+      "local_minimum_added_physical_damage",
+      "local_maximum_added_physical_damage"
+     ]
+    },
+    {
+     "text": "10% increased [Attack] Speed",
+     "optional": false,
+     "statIds": [
+      "local_attack_speed_+%"
+     ]
+    },
+    {
+     "text": "Lose 3 Mana per enemy killed",
+     "optional": false,
+     "statIds": [
+      "base_mana_gained_on_enemy_death"
+     ]
+    },
+    {
+     "text": "100% increased [Attack|Attack] Damage while not on [LowMana|Low Mana]",
+     "optional": false,
+     "statIds": [
+      "attack_damage_+%_while_not_on_low_mana"
+     ]
+    }
+   ],
+   "propertyModifiers": [
+    {
+     "text": "[Physical] Damage: (10-14)-(16-23)",
+     "optional": false
+    },
+    {
+     "text": "[Critical|Critical Hit] Chance: 5%",
+     "optional": false
+    },
+    {
+     "text": "Attacks per Second: 1.71",
+     "optional": false
+    }
+   ],
+   "requirementModifiers": [
+    {
+     "text": "Level: (30-50)",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": 754,
+   "itemId": "The Dancing Dervish Scimitar",
+   "detailsId": "the-dancing-dervish-scimitar",
+   "name": "The Dancing Dervish",
+   "baseType": "Scimitar",
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9PbmVIYW5kU3dvcmRzL0Jhc2V0eXBlcy8xSFN3b3JkMDQiLCJ3IjoyLCJoIjozLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/b15a3c6a0f/1HSword04.png",
+   "flavourText": "Take your partners by the hand,\r\nKeep your steps in time.\r\nSwing together, spin apart,\r\nAnd dance with death sublime.",
+   "levelRequired": 16,
+   "category": "[Sword|One Hand Sword]",
+   "primaryValue": 5467,
+   "listingCount": 7,
+   "corrupted": false,
+   "sparkLine": {
+    "totalChange": -0.18,
+    "data": [
+     0,
+     1.0,
+     null,
+     -1.99,
+     -1.22,
+     null,
+     -0.18
+    ]
+   },
+   "explicitModifiers": [
+    {
+     "text": "Triggers Level 15 Manifest Dancing Dervishes on Rampage",
+     "optional": false,
+     "statIds": [
+      "local_display_cast_level_x_manifest_dancing_dervish"
+     ]
+    },
+    {
+     "text": "Cannot be used while Manifested",
+     "optional": false,
+     "statIds": [
+      "local_display_manifest_dancing_dervish_disables_weapons"
+     ]
+    },
+    {
+     "text": "Manifested Dancing Dervishes die when Rampage ends",
+     "optional": false,
+     "statIds": [
+      "local_display_manifest_dancing_dervish_destroy_on_end_rampage"
+     ]
+    },
+    {
+     "text": "[Melee] Hits count as Rampage Kills\nRampage",
+     "optional": false,
+     "statIds": [
+      "melee_hits_grant_rampage_stacks"
+     ]
+    }
+   ],
+   "propertyModifiers": [
+    {
+     "text": "[Physical] Damage: 14-23",
+     "optional": false
+    },
+    {
+     "text": "[Critical|Critical Hit] Chance: 5%",
+     "optional": false
+    },
+    {
+     "text": "Attacks per Second: 1.55",
+     "optional": false
+    },
+    {
+     "text": "[Lightning|Lightning] Damage: 1-(10-40)",
+     "optional": true
+    }
+   ],
+   "requirementModifiers": [
+    {
+     "text": "Level: (16-50)",
+     "optional": false
+    },
+    {
+     "text": "[Strength|Str]: 19",
+     "optional": false
+    },
+    {
+     "text": "[Dexterity|Dex]: 19",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": 753,
+   "itemId": "Winter's Bite Glass Shank",
+   "detailsId": "winters-bite-glass-shank",
+   "name": "Winter's Bite",
+   "baseType": "Glass Shank",
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9EYWdnZXJzL1VuaXF1ZXMvTmV2ZXJtZWx0IiwidyI6MSwiaCI6Mywic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/a5a4d70a8e/Nevermelt.png",
+   "flavourText": "Nothing stabs colder than pure hatred.",
+   "levelRequired": 0,
+   "category": "[Dagger]",
+   "primaryValue": 3290,
+   "listingCount": 14,
+   "corrupted": false,
+   "sparkLine": {
+    "totalChange": 0,
+    "data": [
+     0,
+     0,
+     null,
+     0,
+     0,
+     null,
+     0
+    ]
+   },
+   "explicitModifiers": [
+    {
+     "text": "No [Physical] Damage",
+     "optional": false,
+     "statIds": [
+      "local_physical_damage_+%",
+      "local_weapon_no_physical_damage"
+     ]
+    },
+    {
+     "text": "Adds (8-10) to (15-18) [Cold|Cold] Damage",
+     "optional": false,
+     "statIds": [
+      "local_minimum_added_cold_damage",
+      "local_maximum_added_cold_damage"
+     ]
+    },
+    {
+     "text": "[Freeze|Freezes] Enemies that are on Full Life",
+     "optional": false,
+     "statIds": [
+      "local_always_freeze_on_full_life"
+     ]
+    }
+   ],
+   "propertyModifiers": [
+    {
+     "text": "[Cold|Cold] Damage: (8-19)-(15-33)",
+     "optional": false
+    },
+    {
+     "text": "[Critical|Critical Hit] Chance: 15%",
+     "optional": false
+    },
+    {
+     "text": "Attacks per Second: 1.55",
+     "optional": false
+    }
+   ],
+   "requirementModifiers": [
+    {
+     "text": "Level: (30-50)",
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": 729,
+   "itemId": "Runeseeker's Call Runemastered Runic Fork",
+   "detailsId": "runeseekers-call-runemastered-runic-fork",
+   "name": "Runeseeker's Call",
+   "baseType": "Runemastered Runic Fork",
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9XYW5kcy9VbmlxdWVzL1J1bmljRGl2aW5lciIsInciOjIsImgiOjMsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/df89e6455f/RunicDiviner.png",
+   "flavourText": "Smithed from ancient metal \r\nwrought from the very stars.\r\nIt is a means to call upon them, \r\nfor one capable of wielding it.",
+   "levelRequired": 84,
+   "category": "[Wand]",
+   "primaryValue": 1225,
+   "listingCount": 32,
+   "corrupted": false,
+   "sparkLine": {
+    "totalChange": 2.14,
+    "data": [
+     0,
+     0,
+     null,
+     -11.62,
+     2.14,
+     null,
+     2.14
+    ]
+   },
+   "implicitModifiers": [
+    {
+     "text": "+300 to maximum [Ward|Runic Ward]",
+     "optional": true,
+     "statIds": [
+      "base_maximum_ward"
+     ]
+    },
+    {
+     "text": "(30-50)% chance for [Spell] Skills to fire 2 additional [Projectile|Projectiles]",
+     "optional": true,
+     "statIds": [
+      "spell_skills_fire_2_additional_projectiles_final_chance_%"
+     ]
+    },
+    {
+     "text": "(30-50)% increased Mana Regeneration Rate",
+     "optional": true,
+     "statIds": [
+      "mana_regeneration_rate_+%"
+     ]
+    }
+   ],
+   "explicitModifiers": [
+    {
+     "text": "Only [Rune|Runes] can be Socketed in this item",
+     "optional": false,
+     "statIds": [
+      "local_can_only_socket_runes"
+     ]
+    },
+    {
+     "text": "200% increased effect of Socketed [Rune|Runes]",
+     "optional": false,
+     "statIds": [
+      "local_rune_effect_+%"
+     ]
+    }
+   ],
+   "requirementModifiers": [
+    {
+     "text": "Level: (65-90)",
+     "optional": false
+    },
+    {
+     "text": "[Intelligence|Int]: 114",
+     "optional": false
+    }
+   ],
+   "grantedSkillModifiers": [
+    {
+     "text": "Level (16-20) The Stars Answer",
+     "optional": false
+    }
+   ]
+  }
+ ]
+}

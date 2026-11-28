@@ -1,0 +1,44 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { LeagueContext, useLeagueState } from "./hooks";
+import { EconomyPage } from "./pages/Economy";
+import { HeatmapPage } from "./pages/Heatmap";
+import { FlippingPage } from "./pages/Flipping";
+import { RegexPage } from "./pages/Regex";
+import "./styles.css";
+
+function App() {
+  const league = useLeagueState();
+  return (
+    <LeagueContext.Provider value={league}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<EconomyPage />} />
+            <Route path="heatmap" element={<HeatmapPage />} />
+            <Route path="flipping" element={<FlippingPage />} />
+            <Route path="regex" element={<RegexPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </LeagueContext.Provider>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+
+// Hide item icons that fail to load instead of showing a broken-image box.
+document.addEventListener(
+  "error",
+  (e) => {
+    const t = e.target;
+    if (t instanceof HTMLImageElement) t.style.visibility = "hidden";
+  },
+  true,
+);
