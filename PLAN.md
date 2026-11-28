@@ -38,3 +38,24 @@ Hotkey overlays over the game, reusing the phase 1 to 3 code:
 - **MTX hideout downloads** *(their Tier 3)*: these are hideout files someone has to make. We can build a hideout library and importer, but we'd need our own content or community uploads.
 - Community features (service board, player cards, trust, leaderboards) need accounts and a server. I suggest we leave them until after phase 4.
 - Phase 4 can only be tested on Windows, so I'll need you to run test builds.
+
+## From the feature walkthrough video: match it, then beat it
+
+What the video shows, and how ours goes further. ✅ = already built.
+
+| Their feature | Ours |
+| --- | --- |
+| Economy overlay with search and categories ✅ | Same, plus the heatmap and movement views. Next: **"hold, don't sell" early-league investment list**, ranked by how much each item historically gains after week one. We publish the rule behind it rather than a black box. |
+| Ctrl+C in game shows price + 7-day chart (also in the Ritual deferral tab) ✅ on web (paste) | Overlay version in phase 4. Also shows **liquidity and confidence**, alternative bases, corruption warnings, and a "defer or take" hint for Ritual. |
+| Price check a rare (ring ≈ 700 div) | Phase 2b (trade API). Better: list the **comparable sold/listed items** we based the estimate on, not just a number. |
+| Investment tab: risk (VaR), liquidity, confidence interval, relative strength, 30 days | Same metrics, computed in the open in `packages/core` with unit tests, plus **position sizing** ("with 50 div, how much can you move without shifting the price") and alerts on breakouts. |
+| Builder: poe.ninja character lookup, PoB import, patch picker, tree, gems, calcs, config | Phase 3. Better: Ctrl+Shift+C an item to swap it in shows **every stat delta** (DPS, EHP, resists, spirit, attribute requirements), not just what breaks. Plus written build guides with notes per gem/item (theirs is "coming later"). |
+| Loot filter overlay: scan the ground, one click to hide or restyle, switch filters | Web editor ✅ and price tiers ✅. Next: **one-click hide/restyle by item name**, and an overlay in phase 4. |
+| Master filter: overrides applied on top of any filter (e.g. NeverSink tiers) | **Override layer** kept separately from the base filter, so updating NeverSink never loses your changes. Shows a diff before applying. |
+| Crafting simulator: bases, currency, omens, desecration, fracturing, "simulate N times → median cost", notes, replay, recovery branches, community crafts with ratings | Phase 2. Better: **exact probabilities** where the maths allows it (not only Monte Carlo), cost in div from live prices, and a "cheapest path to this target" search. Community crafts later (needs a server). |
+| Regex presets bound to Shift+1…4, rename/save presets | Named presets ✅ partly (per-type saved state). Next: unlimited named presets, then hotkeys in the overlay. |
+| Campaign vendor regex per act (movement speed tiers, minion/cast speed) | Next: **vendor regex builder** with per-act presets. |
+| Ctrl+E price check from a regex result (tablet ≈ 20 div) | Overlay, phase 4. |
+| F6 Rune reward panel: scan options and show prices | Overlay, phase 4 (screen reading). |
+| In-app guide for every tool | Inline help on every page and overlay. |
+| Patreon tiers, vouchers, trials | Not needed: everything is free. |
