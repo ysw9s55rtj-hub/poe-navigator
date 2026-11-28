@@ -84,6 +84,71 @@ function createOverlay() {
   });
 }
 
+// ---- the small in-game campaign guide: its own little window that never takes focus, so the
+// game keeps the keyboard and the guide stays up whatever else you open ----
+
+let hud: BrowserWindow | null = null;
+const HUD_WIDTH = 300;
+
+function toggleHud(on = !hud) {
+  if (!on) {
+    hud?.close();
+    return;
+  }
+  if (hud) return;
+  const { workArea } = screen.getPrimaryDisplay();
+  const saved = settings.hud;
+  const visible = saved && screen.getAllDisplays().some((d) => saved.x >= d.bounds.x && saved.x < d.bounds.x + d.bounds.width && saved.y >= d.bounds.y && saved.y < d.bounds.y + d.bounds.height);
+  hud = new BrowserWindow({
+    x: visible ? saved.x : workArea.x + 12,
+    y: visible ? saved.y : workArea.y + Math.round(workArea.height * 0.3),
+    width: visible ? saved.width : HUD_WIDTH,
+    height: 160,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    fullscreenable: false,
+    backgroundColor: "#00000000",
+    webPreferences: { preload: join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
+  });
+  hud.setAlwaysOnTop(true, "screen-saver");
+  hud.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  hud.loadURL(`${baseUrl}/overlay?hud=campaign`);
+  hud.once("ready-to-show", () => hud?.showInactive());
+  hud.on("closed", () => (hud = null));
+  hud.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+}
+
+ipcMain.handle("hud:toggle", (_e, on?: boolean) => {
+  toggleHud(on);
+  return !!hud;
+});
+ipcMain.handle("hud:resize", (_e, height: number) => {
+  if (!hud) return;
+  const b = hud.getBounds();
+  hud.setBounds({ ...b, height: Math.max(40, Math.min(900, Math.ceil(height))) });
+});
+// dragging: the window can't take focus, so the page moves it by the pointer's movement
+ipcMain.handle("hud:move", (_e, dx: number, dy: number, done?: boolean) => {
+  if (!hud) return;
+  const b = hud.getBounds();
+  hud.setBounds({ ...b, x: Math.round(b.x + dx), y: Math.round(b.y + dy) });
+  if (done) {
+    const n = hud.getBounds();
+    settings = { ...settings, hud: { x: n.x, y: n.y, width: n.width } };
+    saveSettings(settings);
+  }
+});
+// "Full guide" from the small window opens the big one in the overlay
+ipcMain.handle("hud:expand", () => showOverlay({ view: "campaign" }));
+
 export type ShowRequest = { view: string; text?: string; cursor?: { x: number; y: number } };
 
 function showOverlay(req: ShowRequest) {
@@ -158,6 +223,7 @@ function registerHotkeys() {
   bind(h.invest, () => showOverlay({ view: "invest" }));
   bind(h.regex, () => showOverlay({ view: "regex" }));
   bind(h.lootFilter, () => showOverlay({ view: "loot-filter" }));
+  bind(h.campaign, () => toggleHud());
   if (h.regexSlots) for (let i = 1; i <= 8; i++) bind(`Shift+${i}`, () => void pasteRegex(i));
 }
 

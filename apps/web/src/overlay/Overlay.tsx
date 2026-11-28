@@ -13,13 +13,15 @@ import { HeatmapPage } from "../pages/Heatmap";
 import { FlippingPage } from "../pages/Flipping";
 import { PriceCheckPage } from "../pages/PriceCheck";
 import { CraftPage } from "../pages/Craft";
+import { CampaignPage } from "../pages/Campaign";
 import { desktop, type DesktopSettings, type Hotkeys, type UpdateStatus } from "../desktop";
 
 type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
-type ToolId = "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
+type ToolId = "campaign" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
 
 interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
 const TOOLS: Tool[] = [
+  { id: "campaign", label: "Campaign guide", hint: "Route for every act; Ctrl+Shift+G for the small in-game version", render: () => <CampaignPage inOverlay /> },
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
   { id: "craft", label: "Craft", hint: "Crafting bench and cost simulator", render: () => <CraftPage /> },
@@ -156,7 +158,7 @@ function SettingsView() {
   if (!s) return <div className="ov-panel-body pad muted">Loading…</div>;
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
-    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"],
+    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"],
   ];
   return (
     <div className="ov-settings">
@@ -216,6 +218,11 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
 
 export function Overlay() {
   const params = new URLSearchParams(location.search);
+  if (params.get("hud") === "campaign") return <CampaignPage mini />;
+  return <OverlayMain params={params} />;
+}
+
+function OverlayMain({ params }: { params: URLSearchParams }) {
   const [view, setView] = useState<View | undefined>(desktop ? undefined : ((params.get("view") as View) ?? "launcher"));
   const [text, setText] = useState(params.get("text") ?? "");
   const [cursor, setCursor] = useState<{ x: number; y: number }>();
@@ -261,7 +268,7 @@ export function Overlay() {
   const close = () => (desktop ? desktop.hide() : setView("launcher"));
   if (!view) return null;
   const tool = TOOLS.find((t) => t.id === view);
-  const docked = view === "loot-filter";
+  const docked = view === "loot-filter" || view === "campaign";
   const dim = view !== "price" && !docked;
 
   return (
@@ -281,9 +288,11 @@ export function Overlay() {
               </>
             )}
             <span className="spacer" />
-            <select value={league} onChange={(e) => setLeague(e.target.value)}>
-              {leagues.map((l) => <option key={l.slug} value={l.name}>{l.name}</option>)}
-            </select>
+            {view !== "campaign" && (
+              <select value={league} onChange={(e) => setLeague(e.target.value)}>
+                {leagues.map((l) => <option key={l.slug} value={l.name}>{l.name}</option>)}
+              </select>
+            )}
             <button onClick={close} title="Close (Esc)">✕</button>
           </div>
           <div className="ov-panel-body">{tool ? tool.render() : <SettingsView />}</div>

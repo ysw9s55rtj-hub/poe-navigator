@@ -16,6 +16,7 @@ export function Layout() {
           <NavLink to="/flipping">Flipping</NavLink>
           <NavLink to="/invest">Invest</NavLink>
           <NavLink to="/craft">Craft</NavLink>
+          <NavLink to="/campaign">Campaign</NavLink>
           <NavLink to="/regex">Regex</NavLink>
           <NavLink to="/loot-filter">Loot filter</NavLink>
         </nav>

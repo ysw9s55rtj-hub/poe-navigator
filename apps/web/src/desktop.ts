@@ -7,6 +7,7 @@ export interface Hotkeys {
   invest: string;
   regex: string;
   lootFilter: string;
+  campaign: string;
   regexSlots: boolean;
 }
 
@@ -44,10 +45,16 @@ export interface DesktopBridge {
   openFilterDir(): Promise<string>;
   /** read item labels off the screen; holdAlt makes the game show every label */
   scanLoot(holdAlt: boolean): Promise<{ lines: string[]; error?: string }>;
-  gameArea(): Promise<{ name?: string; id?: string; level?: number; error?: string }>;
+  gameArea(): Promise<{ name?: string; id?: string; level?: number; character?: { name: string; class: string; level: number }; error?: string }>;
   readClipboard(): Promise<string>;
   setPinned(on: boolean): Promise<boolean>;
   setPassthrough(on: boolean): Promise<void>;
+  /** show or hide the small in-game campaign guide (toggles when on is left out) */
+  toggleHud(on?: boolean): Promise<boolean>;
+  resizeHud(height: number): Promise<void>;
+  moveHud(dx: number, dy: number, done?: boolean): Promise<void>;
+  /** open the full campaign guide in the overlay */
+  expandHud(): Promise<void>;
   updateStatus(): Promise<UpdateStatus>;
   checkUpdate(): Promise<UpdateStatus>;
   installUpdate(): Promise<boolean>;

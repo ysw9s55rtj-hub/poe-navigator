@@ -251,25 +251,31 @@ export interface AreaInfo {
   /** internal area id, e.g. "G1_town" */
   id?: string;
   level?: number;
+  /** the last character that levelled up in this log, e.g. { name: "Eren", class: "Monk", level: 12 } */
+  character?: { name: string; class: string; level: number };
 }
 
-/** The current area, from the tail of the game's Client.txt log. */
+/** The current area (and the latest character level-up), from the tail of the game's Client.txt log. */
 export function parseClientLog(text: string): AreaInfo {
   const info: AreaInfo = {};
   const lines = text.split(/\r?\n/);
-  for (let i = lines.length - 1; i >= 0; i--) {
+  for (let i = lines.length - 1; i >= 0 && (info.level === undefined || !info.character); i--) {
     const l = lines[i];
+    if (!info.character) {
+      const c = /: (\S+) \(([^)]+)\) is now level (\d+)/.exec(l);
+      if (c) info.character = { name: c[1], class: c[2], level: Number(c[3]) };
+    }
     if (info.level === undefined) {
       const g = /Generating level (\d+) area "([^"]+)"/.exec(l);
       if (g) {
         info.level = Number(g[1]);
         info.id = g[2];
-        break;
+        continue;
       }
-    }
-    if (info.name === undefined && info.level === undefined) {
-      const e = /: You have entered (.+?)\.?\s*$/.exec(l);
-      if (e) info.name = e[1];
+      if (info.name === undefined) {
+        const e = /: You have entered (.+?)\.?\s*$/.exec(l);
+        if (e) info.name = e[1];
+      }
     }
   }
   return info;

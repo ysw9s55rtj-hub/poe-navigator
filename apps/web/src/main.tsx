@@ -11,6 +11,7 @@ import { PriceCheckPage } from "./pages/PriceCheck";
 import { LootFilterPage } from "./pages/LootFilter";
 import { InvestPage } from "./pages/Invest";
 import { CraftPage } from "./pages/Craft";
+import { CampaignPage } from "./pages/Campaign";
 import { Overlay } from "./overlay/Overlay";
 import "./styles.css";
 
@@ -30,6 +31,7 @@ function App() {
             <Route path="loot-filter" element={<LootFilterPage />} />
             <Route path="invest" element={<InvestPage />} />
             <Route path="craft" element={<CraftPage />} />
+            <Route path="campaign" element={<CampaignPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
