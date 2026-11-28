@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CATEGORIES, formatPrice, type PriceItem } from "@poe-nav/core";
-import { useOverview } from "../hooks";
-import { Change, Price, Sparkline, unitLabel } from "../components/Price";
+import { useAllPrices, useOverview } from "../hooks";
+import { Change, Price, Sparkline, UnitToggle, unitLabel } from "../components/Price";
 
 type SortKey = "value" | "change" | "activity" | "name";
 const GROUPS = ["Currency", "Endgame", "Uniques"] as const;
@@ -10,13 +10,23 @@ const GROUPS = ["Currency", "Endgame", "Uniques"] as const;
 export function EconomyPage() {
   const [params, setParams] = useSearchParams();
   const category = params.get("c") ?? "Currency";
-  const { data, error, loading } = useOverview(category);
   const [query, setQuery] = useState("");
+  const [everywhere, setEverywhere] = useState(true);
+  const one = useOverview(category);
+  // searching looks across every category, so you don't have to know where an item lives
+  const searching = everywhere && query.trim().length >= 2;
+  const all = useAllPrices(searching);
+  const data = searching && all.data.length
+    ? { ...all.data[0], category: "search", items: all.data.flatMap((o) => o.items) }
+    : one.data;
+  const error = searching ? all.error : one.error;
+  const loading = searching ? all.loading : one.loading;
   const [sort, setSort] = useState<SortKey>("value");
   const [hideLow, setHideLow] = useState(true);
   const [open, setOpen] = useState<string>();
 
-  const isStash = CATEGORIES.find((c) => c.id === category)?.source === "stash";
+  const isStash = !searching && CATEGORIES.find((c) => c.id === category)?.source === "stash";
+  const catLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
   const rows = useMemo(() => {
     if (!data) return [];
     const q = query.trim().toLowerCase();
@@ -61,6 +71,8 @@ export function EconomyPage() {
         )}
         <div className="toolbar">
           <input placeholder="Search name, base or mod…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <label className="check"><input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} /> All categories</label>
+          <UnitToggle />
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
             <option value="value">Sort: price</option>
             <option value="change">Sort: 7-day change</option>
@@ -82,26 +94,27 @@ export function EconomyPage() {
                 <th className="num">Price</th>
                 <th className="num">7 days</th>
                 <th />
-                <th className="num">{isStash ? "Listings" : "Volume"}</th>
+                <th className="num">{searching ? "Volume / listings" : isStash ? "Listings" : "Volume"}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((i) => (
-                <Fragment key={i.id}>
-                  <tr className={i.lowConfidence ? "low" : ""} onClick={() => i.mods?.length && setOpen(open === i.id ? undefined : i.id)}>
+                <Fragment key={i.category + ":" + i.id}>
+                  <tr className={i.lowConfidence ? "low" : ""} onClick={() => i.mods?.length && setOpen(open === i.category + i.id ? undefined : i.category + i.id)}>
                     <td className="item">
                       {i.icon && <img src={i.icon} alt="" loading="lazy" />}
                       <span>
                         {i.name}
                         {i.baseType && <small className="muted"> {i.baseType}</small>}
+                        {searching && <small className="muted"> · {catLabel(i.category)}</small>}
                       </span>
                     </td>
                     <td className="num"><Price value={i.value} primary={data.primary} rates={data.rates} /></td>
                     <td className="num"><Change pct={i.change} /></td>
                     <td><Sparkline data={i.sparkline} /></td>
-                    <td className="num muted">{isStash ? i.listings ?? "–" : formatPrice(i.volume)}</td>
+                    <td className="num muted">{i.listings !== undefined ? i.listings : formatPrice(i.volume)}</td>
                   </tr>
-                  {open === i.id && (
+                  {open === i.category + i.id && (
                     <tr className="mods">
                       <td colSpan={5}>{i.mods!.map((m, k) => <div key={k}>{m}</div>)}</td>
                     </tr>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatPrice, parseItemText, priceCheck } from "@poe-nav/core";
 import { useAllPrices } from "../hooks";
-import { Change, Price, Sparkline } from "../components/Price";
+import { AllUnits, Change, Price, Sparkline } from "../components/Price";
 
 export function PriceCheckPage() {
   const { data, error, loading } = useAllPrices();
@@ -72,6 +72,7 @@ export function PriceCheckPage() {
                     <Price value={result.match.item.value} primary={ov.primary} rates={ov.rates} />
                     <span className="muted"> each</span>
                   </div>
+                  <AllUnits value={result.match.item.value} rates={ov.rates} />
                   {parsed.stackSize && parsed.stackSize > 1 && result.total !== undefined && (
                     <div className="pc-total">
                       Stack of {parsed.stackSize}: <Price value={result.total} primary={ov.primary} rates={ov.rates} />

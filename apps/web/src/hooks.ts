@@ -81,13 +81,13 @@ export function useOverviews(categories: string[]) {
 }
 
 /** All categories for the current league. */
-export function useAllPrices() {
+export function useAllPrices(enabled = true) {
   const { league } = useLeague();
   const [data, setData] = useState<Overview[]>([]);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    if (!league) return;
+    if (!league || !enabled) return;
     let live = true;
     setLoading(true);
     setError(undefined);
@@ -98,6 +98,6 @@ export function useAllPrices() {
     return () => {
       live = false;
     };
-  }, [league]);
+  }, [league, enabled]);
   return { data, error, loading };
 }

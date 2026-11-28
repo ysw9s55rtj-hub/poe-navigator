@@ -59,3 +59,17 @@ What the video shows, and how ours goes further. ✅ = already built.
 | F6 Rune reward panel: scan options and show prices | Overlay, phase 4 (screen reading). |
 | In-app guide for every tool | Inline help on every page and overlay. |
 | Patreon tiers, vouchers, trials | Not needed: everything is free. |
+
+## From Eren's screenshots of the existing app (2026-11-28)
+
+What each screen does, and our answer. We build our own UI and keep only the ideas.
+
+- **Launcher wheel**: a radial menu of every tool with its hotkey. Overlay phase: a launcher plus a hotkey map you can rebind and search, so you aren't stuck memorising 25 shortcuts.
+- **Economy overlay**: category tabs (incl. Vaal Currency, Precursor Tablets, Alloys, Soul Cores), search across all categories, a display-currency toggle and a "Top 50 early league investment" button. Ours: global search ✅ and a div/chaos/ex toggle ✅ (this round). The hold list is already on Invest.
+- **Hover price card**: div, chaos and ex at once, a 7-day line, volume and a timestamp. Ours: same on Price check ✅ (this round), plus confidence and variants.
+- **Rare price check**: each stat with a checkbox, a min-value slider (90% default), tier badges, pseudo totals (total mana, total resistances), a recommended price from matched listings and a list of those listings (price, ilvl, quality, age). Ours (needs the trade API): same, plus "which stat drives the price" (re-query with each stat dropped) and a sell-speed estimate.
+- **Investment / flipping**: filters (category, risk, value range, volume/h, 7d change, max risk), presets (best, rising, most liquid, low risk), 24h/7d/30d, a verdict ("Worth watching"), a score and risk; a detail panel with per-currency charts, Liquidity/Risk/Confidence/Relative strength out of 100, "Why?" bullets and a profit simulator. Ours: all of this ✅ (this round), with every score's formula shown, not hidden.
+- **Builder**: character search, PoB / .build import, patch picker, a full calcs breakdown with a pinned explanation of each number, a passive tree with weapon-set points. Ours: phase 3.
+- **Loot filter editor**: scan visible loot (Alt held), search items or categories, a master filter with "apply master overrides", area level from Client.txt, online (account) filters. Ours: overrides ✅. Next: preview real drops by pasting items, and reading Client.txt in the desktop app.
+- **Crafting simulator**: currency, essence, alloy, omen, desecrate, catalyst, socketable, temple and flux palettes; craft cost in div; a mod list with tier, weight, chance and ilvl; add as normal/desecrated/fractured/crafted; undo/redo/history; presets. Ours: phase 2c, with exact odds and a "cheapest path" search.
+- **Regex presets**: profiles holding up to 100 numbered regexes, Shift+1..8, a Shift+Space overlay and a "Vendor" builder per row. Ours: saved searches ✅. Next: profiles (groups of searches) that map onto those hotkeys.

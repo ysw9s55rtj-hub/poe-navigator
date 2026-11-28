@@ -173,3 +173,72 @@ export function investmentMetrics(series: PricePoint[], windowDays = 30): Invest
     points: n,
   };
 }
+
+export interface InvestmentScore {
+  /** 0..100 each; risk is higher = riskier */
+  liquidity: number;
+  risk: number;
+  confidence: number;
+  strength: number;
+  /** overall 0..100 */
+  score: number;
+  verdict: "Strong pick" | "Worth watching" | "Neutral" | "Avoid";
+  /** plain-English reasons behind the verdict */
+  why: string[];
+  change24h?: number;
+  change7d?: number;
+}
+
+const clamp = (x: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
+const pctChange = (s: PricePoint[], back: number) =>
+  s.length > back ? (s[s.length - 1].value / s[s.length - 1 - back].value - 1) * 100 : undefined;
+
+/**
+ * Turn the raw metrics into 0..100 scores, a verdict and the reasons for it.
+ * Formula (shown in the UI too):
+ *   liquidity  = liquidity × 100
+ *   risk       = one-week 95% VaR × 2, capped at 100
+ *   confidence = trend fit (R²) × 100, scaled down when there are fewer than 30 days of data
+ *   strength   = RSI
+ *   momentum   = 50 + 2 × 7-day change, capped to 0..100
+ *   score      = 0.35 liquidity + 0.25 (100 − risk) + 0.2 momentum + 0.2 confidence
+ */
+export function scoreInvestment(m: InvestmentMetrics, series: PricePoint[]): InvestmentScore {
+  const change24h = pctChange(series, 1);
+  const change7d = pctChange(series, 7);
+  const liquidity = Math.round(m.liquidity * 100);
+  const risk = Math.round(clamp(m.var95Week * 2));
+  const confidence = Math.round(m.trendFit * 100 * Math.min(1, m.points / 30));
+  const strength = Math.round(m.rsi);
+  const momentum = clamp(50 + 2 * (change7d ?? 0));
+  const score = Math.round(0.35 * liquidity + 0.25 * (100 - risk) + 0.2 * momentum + 0.2 * confidence);
+  const verdict: InvestmentScore["verdict"] = score >= 75 ? "Strong pick" : score >= 60 ? "Worth watching" : score >= 40 ? "Neutral" : "Avoid";
+
+  const why: string[] = [];
+  if (liquidity >= 70) why.push("High volume, so it's usually easy to buy and sell.");
+  else if (liquidity < 30) why.push("Low volume, so it may take a while to sell at this price.");
+  if (risk <= 15) why.push("Price is stable, which keeps the risk low.");
+  else if (risk >= 50) why.push(`Volatile: in a bad week it could drop ${m.var95Week.toFixed(0)}% or more.`);
+  if (m.trendFit > 0.5 && m.trendPerDay > 0.3) why.push(`Steady uptrend of about ${m.trendPerDay.toFixed(1)}% a day.`);
+  else if (m.trendFit > 0.5 && m.trendPerDay < -0.3) why.push(`Steady downtrend of about ${Math.abs(m.trendPerDay).toFixed(1)}% a day.`);
+  else why.push("No clear trend over this window.");
+  if (change24h !== undefined && change7d !== undefined) {
+    if (change7d > 5 && change24h < -2) why.push("The weekly trend is up, but the last day brought a pullback.");
+    if (change7d < -5 && change24h > 2) why.push("The weekly trend is down, but it bounced in the last day.");
+  }
+  if (m.rsi < 30) why.push("Oversold: it has fallen fast and often rebounds.");
+  if (m.rsi > 70) why.push("Overbought: it has risen fast and often cools off.");
+  if (m.offHigh > 25) why.push(`Trading ${m.offHigh.toFixed(0)}% below its high for this window.`);
+
+  return { liquidity, risk, confidence, strength, score, verdict, why, change24h, change7d };
+}
+
+/** Simple profit scenario: buy `qty` at `buy` (div each), sell after a `rise`% move. */
+export function profitScenario(qty: number, buy: number, risePct: number, m?: InvestmentMetrics) {
+  const cost = qty * buy;
+  const profit = cost * (risePct / 100);
+  const daysAtTrend = m && m.trendPerDay > 0 ? Math.log(1 + risePct / 100) / Math.log(1 + m.trendPerDay / 100) : undefined;
+  const badWeekLoss = m ? cost * (m.var95Week / 100) : undefined;
+  const tooBig = m ? cost > m.maxPosition : false;
+  return { cost, profit, daysAtTrend, badWeekLoss, tooBig };
+}

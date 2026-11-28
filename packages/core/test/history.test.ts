@@ -61,3 +61,34 @@ describe("history", () => {
     expect(investmentMetrics([{ date: "a", value: 1, volume: 1 }])).toBeUndefined();
   });
 });
+
+import { scoreInvestment, profitScenario } from "../src/index.ts";
+describe("investment scores", () => {
+  it("rates a liquid steady riser well and explains why", () => {
+    const pts: PricePoint[] = Array.from({ length: 30 }, (_, i) => ({ date: `d${i}`, value: 1.01 ** i, volume: 1000 }));
+    const m = investmentMetrics(pts)!;
+    const s = scoreInvestment(m, pts);
+    expect(s.liquidity).toBe(100);
+    expect(s.risk).toBe(0);
+    expect(s.confidence).toBe(100);
+    expect(s.verdict).toBe("Strong pick");
+    expect(s.why.join(" ")).toMatch(/High volume/);
+    expect(s.why.join(" ")).toMatch(/uptrend/);
+    expect(s.change7d).toBeCloseTo((1.01 ** 7 - 1) * 100);
+  });
+  it("rates a thin volatile item low", () => {
+    const pts: PricePoint[] = Array.from({ length: 30 }, (_, i) => ({ date: `d${i}`, value: i % 2 ? 1.5 : 0.7, volume: 0.1 }));
+    const s = scoreInvestment(investmentMetrics(pts)!, pts);
+    expect(s.risk).toBe(100);
+    expect(s.verdict).toBe("Avoid");
+  });
+  it("profit scenario", () => {
+    const pts: PricePoint[] = Array.from({ length: 30 }, (_, i) => ({ date: `d${i}`, value: 1.01 ** i, volume: 50 }));
+    const m = investmentMetrics(pts)!;
+    const p = profitScenario(10, 1, 10, m);
+    expect(p.cost).toBe(10);
+    expect(p.profit).toBeCloseTo(1);
+    expect(p.daysAtTrend).toBeCloseTo(Math.log(1.1) / Math.log(1.01), 3);
+    expect(p.tooBig).toBe(true); // max position is 5 div
+  });
+});
