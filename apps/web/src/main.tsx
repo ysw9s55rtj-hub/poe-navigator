@@ -9,6 +9,7 @@ import { FlippingPage } from "./pages/Flipping";
 import { RegexPage } from "./pages/Regex";
 import { PriceCheckPage } from "./pages/PriceCheck";
 import { LootFilterPage } from "./pages/LootFilter";
+import { InvestPage } from "./pages/Invest";
 import "./styles.css";
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
             <Route path="regex" element={<RegexPage />} />
             <Route path="price-check" element={<PriceCheckPage />} />
             <Route path="loot-filter" element={<LootFilterPage />} />
+            <Route path="invest" element={<InvestPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

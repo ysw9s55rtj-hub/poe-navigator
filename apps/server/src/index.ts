@@ -15,19 +15,23 @@ import {
   normalizeExchange,
   normalizeLeagues,
   normalizeStash,
+  divineRates,
+  ninjaDetailsUrl,
+  toDivineSeries,
+  type PricePoint,
 } from "@poe-nav/core";
 
 const USER_AGENT = process.env.POE_NAV_USER_AGENT ?? "poe-navigator/0.1";
 const TTL_MS = Number(process.env.CACHE_TTL_MS ?? 10 * 60 * 1000);
 const PORT = Number(process.env.PORT ?? 8787);
 
-type Entry = { at: number; value: unknown; pending?: Promise<unknown> };
+type Entry = { at: number; value: unknown; pending?: Promise<unknown>; ttl?: number };
 const cache = new Map<string, Entry>();
 
 /** Fetch with a TTL cache; concurrent callers share one request; serves stale data if upstream fails. */
-async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+async function cached<T>(key: string, load: () => Promise<T>, ttl = TTL_MS): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.value as T;
+  if (hit && Date.now() - hit.at < ttl) return hit.value as T;
   if (hit?.pending) return hit.pending as Promise<T>;
   const pending = load()
     .then((value) => {
@@ -97,6 +101,63 @@ app.get("/api/economy/:league", async (c) => {
   if (!ok.length) return c.json({ error: "couldn't load prices from poe.ninja" }, 502);
   c.header("Cache-Control", "public, max-age=300");
   return c.json(ok);
+});
+
+// ---- daily price history (exchange items only) ----
+
+const HISTORY_TTL_MS = 60 * 60 * 1000;
+
+/** Run async jobs with a small concurrency limit, to stay polite to poe.ninja. */
+async function pool<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        out[i] = { status: "fulfilled", value: await fn(items[i]) };
+      } catch (reason) {
+        out[i] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+function details(league: string, cat: CategoryDef, detailsId: string) {
+  return cached(`det:${league}:${cat.id}:${detailsId}`, () => getJson(ninjaDetailsUrl(cat, league, detailsId)), HISTORY_TTL_MS);
+}
+
+export interface HistoryEntry {
+  id: string;
+  name: string;
+  icon?: string;
+  series: PricePoint[];
+}
+
+app.get("/api/history/:league/:category", async (c) => {
+  const league = c.req.param("league");
+  const cat = categoryById(c.req.param("category"));
+  if (!cat || cat.source !== "exchange") return c.json({ error: "price history is only available for exchange categories" }, 404);
+  try {
+    const result = await cached(`hist:${league}:${cat.id}`, async () => {
+      const ov = await overview(league, cat);
+      const rates = divineRates(await details(league, categoryById("Currency")!, "divine-orb"));
+      const items = ov.items.filter((i) => i.detailsId);
+      const settled = await pool(items, 3, async (i) => ({
+        id: i.id,
+        name: i.name,
+        icon: i.icon,
+        series: toDivineSeries(await details(league, cat, i.detailsId!), rates, i.id),
+      }));
+      return settled.flatMap((r) => (r.status === "fulfilled" ? [r.value as HistoryEntry] : []));
+    }, HISTORY_TTL_MS);
+    c.header("Cache-Control", "public, max-age=900");
+    return c.json(result);
+  } catch (e) {
+    return c.json({ error: String(e) }, 502);
+  }
 });
 
 // Production: serve the built web app if present.

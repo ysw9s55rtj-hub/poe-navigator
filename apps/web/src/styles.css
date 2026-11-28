@@ -168,3 +168,62 @@ table.compact td { padding: 4px 8px; }
 .fl-color input[type="color"] { width: 34px; height: 26px; padding: 0; border: none; background: none; }
 @media (max-width: 860px) { .pc-grid { grid-template-columns: 1fr; } }
 .pc-price .unit { font-size: 18px; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--text); }
+.sig { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--panel-2); white-space: nowrap; }
+.sig-oversold, .sig-uptrend { color: var(--up); }
+.sig-overbought, .sig-downtrend { color: var(--down); }
+.saved { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.saved .toolbar { margin-bottom: 8px; }
+.saved-list { display: flex; flex-direction: column; gap: 6px; }
+.saved-item { display: flex; align-items: center; gap: 8px; }
+.saved-item button { padding: 3px 8px; font-size: 12px; }
+.saved-key { font-size: 11px; color: var(--muted); width: 26px; }
+button.linkish { background: none; border: none; color: var(--accent); font-size: 14px !important; padding: 0 4px !important; text-align: left; flex: 1; }
+.vendor-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+.vendor-rule { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.vendor-rule.on { border-color: var(--up); }
+.vendor-rule .steps { display: flex; gap: 4px; }
+.vendor-rule .steps button { padding: 2px 8px; font-size: 12px; }
+.vendor-rule .steps button.active { background: var(--accent); color: #1a1406; border-color: var(--accent); }
+.ov-search { position: relative; margin-bottom: 10px; }
+.ov-search input { width: 100%; }
+.ov-hits { position: absolute; z-index: 3; left: 0; right: 0; top: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+.ov-hit { display: flex; align-items: center; gap: 8px; padding: 4px 6px; }
+.ov-hit span { flex: 1; }
+.ov-hit button, .ov-head button { padding: 2px 8px; font-size: 12px; }
+.ov-row { border-top: 1px solid var(--line); padding: 8px 0; }
+.ov-head { display: flex; align-items: center; gap: 10px; }
+.ov-row .fl-style { margin-top: 8px; }
+.inv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+.inv-grid table tr { cursor: pointer; }
+.inv-grid tr.sel td { background: #232838; }
+.inv-detail { position: sticky; top: 70px; }
+.inv-title { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.inv-title b { font-size: 16px; }
+.verdict { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); }
+.verdict span { font-weight: 600; }
+.verdict b { font-size: 24px; }
+.verdict small, .tile-score small { font-size: 11px; color: var(--muted); font-weight: 400; }
+.v-strongpick { color: var(--up); border-color: var(--up); }
+.v-worthwatching { color: var(--accent); border-color: var(--accent); }
+.v-avoid { color: var(--down); }
+.chart { display: block; background: var(--panel-2); border-radius: 6px; }
+.chart .axis { fill: var(--muted); font-size: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.tile-score { background: var(--panel-2); border-radius: 6px; padding: 6px; text-align: center; border-top: 3px solid var(--line); }
+.tile-score span { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+.tile-score b { font-size: 18px; }
+.tile-score.good { border-top-color: var(--up); }
+.tile-score.mid { border-top-color: var(--accent); }
+.tile-score.bad { border-top-color: var(--down); }
+.why { margin: 0; padding-left: 18px; line-height: 1.6; }
+details { margin-top: 8px; line-height: 1.5; }
+.calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.calc label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.calc input { width: 100%; }
+.calc-out { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 10px; font-size: 13px; }
+@media (max-width: 1100px) { .inv-grid { grid-template-columns: 1fr; } .inv-detail { position: static; } }
+.page.wide { max-width: 1680px; }
+.small-seg button { padding: 4px 9px; font-size: 12px; }
+.allunits { display: flex; gap: 14px; margin-bottom: 8px; font-size: 14px; }

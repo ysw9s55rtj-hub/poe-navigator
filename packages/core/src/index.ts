@@ -6,3 +6,5 @@ export * from "./mods.ts";
 export * from "./itemtext.ts";
 export * from "./pricecheck.ts";
 export * from "./lootfilter.ts";
+export * from "./history.ts";
+export * from "./vendor.ts";
