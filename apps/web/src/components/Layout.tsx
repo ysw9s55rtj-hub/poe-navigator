@@ -11,9 +11,11 @@ export function Layout() {
         </NavLink>
         <nav>
           <NavLink to="/" end>Economy</NavLink>
+          <NavLink to="/price-check">Price check</NavLink>
           <NavLink to="/heatmap">Heatmap</NavLink>
           <NavLink to="/flipping">Flipping</NavLink>
           <NavLink to="/regex">Regex</NavLink>
+          <NavLink to="/loot-filter">Loot filter</NavLink>
         </nav>
         <label className="league">
           League

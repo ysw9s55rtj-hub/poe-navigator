@@ -118,3 +118,53 @@ input.wide { width: 100%; }
   .page { grid-template-columns: 1fr; }
   .topbar { flex-wrap: wrap; gap: 10px; }
 }
+
+/* cards, price check */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+.card h4 { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.card h4:first-child { margin-top: 0; }
+textarea { width: 100%; font: 13px ui-monospace, Consolas, monospace; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px; resize: vertical; }
+kbd { background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+.pc textarea { margin-bottom: 14px; }
+.pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pc-name { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+.pc-base { font-size: 14px; font-weight: 400; }
+.rarity-unique { color: #d27a3a; }
+.rarity-rare { color: #e6d36a; }
+.rarity-magic { color: #8c8cff; }
+.rarity-currency { color: #c9b07a; }
+.rarity-gem { color: #3ab5a5; }
+.card dl { display: grid; grid-template-columns: 100px 1fr; gap: 4px 10px; margin: 0 0 10px; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; }
+.pc-mods { list-style: none; padding: 0; margin: 0; color: #9fb4e8; line-height: 1.6; }
+.pc-mods .mod-implicit, .pc-mods .mod-rune, .pc-mods .mod-enchant { color: #b9c6e0; }
+.pc-price { font-size: 30px; font-weight: 600; margin-bottom: 6px; }
+.pc-total { font-size: 16px; margin-bottom: 10px; }
+.pc-trend { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+table.compact td { padding: 4px 8px; }
+.banner.ok { background: #17301f; color: #b6e8c7; margin-top: 10px; }
+
+/* loot filter */
+.filebtn { position: relative; overflow: hidden; display: inline-block; background: var(--accent); color: #1a1406 !important; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.fl-tiers input[type="number"] { width: 70px; }
+.fl-block { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; }
+.fl-block.hide { opacity: 0.7; }
+.fl-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; min-width: 0; }
+.fl-vis { font-size: 11px; font-weight: 600; text-transform: uppercase; width: 58px; flex: none; }
+.vis-show { color: var(--up); }
+.vis-hide { color: var(--down); }
+.vis-minimal { color: var(--accent); }
+.fl-preview { border: 2px solid transparent; padding: 1px 8px; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; flex: none; font-family: "Fontin", Georgia, serif; }
+.fl-preview.hidden { opacity: 0.4; }
+.fl-label { font-weight: 500; flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; min-width: 0; }
+.fl-body { padding: 4px 12px 14px; border-top: 1px solid var(--line); }
+.fl-body textarea { margin: 4px 0 10px; }
+.fl-style { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.fl-style label, .fl-color { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.fl-style input[type="number"] { width: 64px; }
+.fl-color input[type="color"] { width: 34px; height: 26px; padding: 0; border: none; background: none; }
+@media (max-width: 860px) { .pc-grid { grid-template-columns: 1fr; } }
+.pc-price .unit { font-size: 18px; }
