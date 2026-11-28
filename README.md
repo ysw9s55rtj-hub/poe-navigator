@@ -44,6 +44,12 @@ Only the launcher hotkey works everywhere. The others are registered only while 
 
 Build it locally on Windows with `npm run desktop:dist`. The installer lands in `apps/desktop/release/`.
 
+## Crafting
+
+The **Craft** page is a crafting bench and cost simulator for PoE2 gear. Pick a base and item level, then use currencies, Greater and Perfect currencies, omens, essences and desecration (bones, then pick one of three at the Well of Souls). The history lets you step back and forth. Set the mods you're after and build a recipe: each step can require targets and either repeat (Chaos spam), start over on a new base, or carry on. **Simulate** runs it 200 to 5,000 times and shows the success rate, the median and 90th-percentile cost at current poe.ninja prices, and the average currency used. Crafts can be saved, or shared as a link.
+
+The mod data (which mods roll on which bases, tiers and item levels, essences and desecrated mods) is built from Path of Building Community's PoE2 exports by `node scripts/build-craft-data.mjs` into `apps/web/public/data/craft-poe2.json`. Path of Building is MIT-licensed, and the item data is (c) Grinding Gear Games. GGG doesn't publish spawn weights, so the odds are an estimate: each tier is assumed to be 0.7× as common as the one below it (`WeightModel` in `packages/core/src/crafting.ts`).
+
 ## Data
 
 - Prices: poe.ninja PoE2 API (`/poe2/api/economy/exchange/...` for exchange items, `/poe2/api/economy/stash/...` for uniques), in Divine Orbs, cached for 10 minutes.

@@ -10,6 +10,7 @@ import { RegexPage } from "./pages/Regex";
 import { PriceCheckPage } from "./pages/PriceCheck";
 import { LootFilterPage } from "./pages/LootFilter";
 import { InvestPage } from "./pages/Invest";
+import { CraftPage } from "./pages/Craft";
 import { Overlay } from "./overlay/Overlay";
 import "./styles.css";
 
@@ -28,6 +29,7 @@ function App() {
             <Route path="price-check" element={<PriceCheckPage />} />
             <Route path="loot-filter" element={<LootFilterPage />} />
             <Route path="invest" element={<InvestPage />} />
+            <Route path="craft" element={<CraftPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
