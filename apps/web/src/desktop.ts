@@ -14,6 +14,14 @@ export interface DesktopSettings {
   hotkeys: Hotkeys;
   autoClosePrice: boolean;
   watchClipboard: boolean;
+  autoUpdate: boolean;
+}
+
+export interface UpdateStatus {
+  version: string;
+  /** version downloaded and waiting to install */
+  ready?: string;
+  status: string;
 }
 
 export interface ShowRequest {
@@ -40,6 +48,10 @@ export interface DesktopBridge {
   readClipboard(): Promise<string>;
   setPinned(on: boolean): Promise<boolean>;
   setPassthrough(on: boolean): Promise<void>;
+  updateStatus(): Promise<UpdateStatus>;
+  checkUpdate(): Promise<UpdateStatus>;
+  installUpdate(): Promise<boolean>;
+  onUpdateReady(cb: (version: string) => void): () => void;
 }
 
 export const desktop: DesktopBridge | undefined = (globalThis as { poenav?: DesktopBridge }).poenav;

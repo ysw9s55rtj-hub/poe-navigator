@@ -9,6 +9,12 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      # every build of main becomes a release the app can update itself to
+      RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      VERSION: 0.2.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,6 +24,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
+      - name: Set app version
+        shell: bash
+        run: npm version "$VERSION" --no-git-tag-version -w @poe-nav/desktop
       - run: npm run desktop:dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -26,3 +35,12 @@ jobs:
           name: POE-Navigator-Setup
           path: apps/desktop/release/*.exe
           if-no-files-found: error
+      - name: Publish release
+        if: env.RELEASE == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" apps/desktop/release/*.exe \
+            --title "POE Navigator $VERSION" \
+            --notes "Automatic build of ${GITHUB_SHA::7}. Installed apps update to this version on their own."

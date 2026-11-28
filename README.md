@@ -1,6 +1,6 @@
 # POE Navigator
 
-A Path of Exile 2 companion toolkit: live economy prices, a market heatmap, trade-opportunity finder, stash-search regex builders, a pasted-item price checker and a loot filter editor with price-based auto tiers. Planned next: price checking, crafting, planners, loot filters and a Windows overlay app. See `PLAN.md`.
+A Path of Exile 2 companion toolkit: live economy prices, a market heatmap, trade-opportunity finder, stash-search regex builders, a pasted-item price checker and a loot filter editor with price-based auto tiers. It also has a crafting simulator and a Windows overlay app. See `PLAN.md`.
 
 POE Navigator is a fan project and is not affiliated with or endorsed by Grinding Gear Games.
 
@@ -30,7 +30,7 @@ Environment variables: `PORT` (8787), `CACHE_TTL_MS` (600000), `POE_NAV_USER_AGE
 
 ## Windows overlay app
 
-Download the installer from the latest **Windows app** run under the repo's Actions tab (artifact `POE-Navigator-Setup`). Run Path of Exile 2 in **windowed fullscreen** so the overlay can draw on top.
+Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](https://github.com/ysw9s55rtj-hub/poe-navigator/releases/latest). Every merge to `main` publishes a new release. The app checks for one every few hours, downloads it in the background and installs it when you restart or quit. You can turn this off, or check by hand, in Settings. Run Path of Exile 2 in **windowed fullscreen** so the overlay can draw on top.
 
 | Default hotkey | What it does |
 | --- | --- |

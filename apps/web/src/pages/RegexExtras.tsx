@@ -25,13 +25,80 @@ interface SavedSearch {
   state: unknown;
 }
 
+// "regex:saved" always holds the active profile's searches (the desktop app reads it for Shift+1…8);
+// the other profiles are parked in "regex:profiles".
 const STORE = "regex:saved";
+const PROFILES = "regex:profiles";
+const ACTIVE = "regex:profile";
+const DEFAULT_PROFILE = "Default";
 function loadSaved(): SavedSearch[] {
   try {
     return JSON.parse(localStorage.getItem(STORE) ?? "[]");
   } catch {
     return [];
   }
+}
+function loadProfiles(): Record<string, SavedSearch[]> {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILES) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+const activeProfile = () => localStorage.getItem(ACTIVE) ?? DEFAULT_PROFILE;
+
+function ProfileBar({ saved, setSaved }: { saved: SavedSearch[]; setSaved: (s: SavedSearch[]) => void }) {
+  const [active, setActive] = useState(activeProfile);
+  const [profiles, setProfiles] = useState(loadProfiles);
+  const names = [...new Set([DEFAULT_PROFILE, active, ...Object.keys(profiles)])];
+  const persist = (p: Record<string, SavedSearch[]>, a: string) => {
+    setProfiles(p);
+    setActive(a);
+    localStorage.setItem(PROFILES, JSON.stringify(p));
+    localStorage.setItem(ACTIVE, a);
+  };
+  const switchTo = (name: string, from = active) => {
+    const parked = { ...profiles, [from]: saved };
+    const next = parked[name] ?? [];
+    delete parked[name];
+    persist(parked, name);
+    setSaved(next);
+  };
+  // window.prompt/confirm don't exist in the desktop app, so names are typed inline
+  const [draft, setDraft] = useState("");
+  const [armed, setArmed] = useState(false);
+  const n = draft.trim();
+  const create = () => {
+    if (n && !names.includes(n)) { switchTo(n); setDraft(""); }
+  };
+  const rename = () => {
+    if (!n || names.includes(n)) return;
+    persist(profiles, n);
+    setDraft("");
+  };
+  const remove = () => {
+    if (names.length < 2) return;
+    if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
+    setArmed(false);
+    const other = names.find((x) => x !== active)!;
+    const parked = { ...profiles };
+    const next = parked[other] ?? [];
+    delete parked[other];
+    persist(parked, other);
+    setSaved(next);
+  };
+  return (
+    <div className="toolbar profile-bar" title="Each profile has its own saved searches and Shift+1…8 hotkeys">
+      <span className="muted small">Profile</span>
+      <select value={active} onChange={(e) => switchTo(e.target.value)}>
+        {names.map((n) => <option key={n}>{n}</option>)}
+      </select>
+      <input placeholder="Profile name, e.g. Mapping" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} />
+      <button onClick={create} disabled={!n || names.includes(n)}>New profile</button>
+      <button onClick={rename} disabled={!n || names.includes(n)} title="Rename the current profile to the typed name">Rename</button>
+      <button onClick={remove} disabled={names.length < 2}>{armed ? "Click again to delete" : "Delete"}</button>
+    </div>
+  );
 }
 
 export function SavedSearches({ kind, regex, state, onLoad }: { kind: Tab; regex: string; state: unknown; onLoad: (state: unknown) => void }) {
@@ -55,13 +122,28 @@ export function SavedSearches({ kind, regex, state, onLoad }: { kind: Tab; regex
     setCopied(s.id);
     setTimeout(() => setCopied(undefined), 1200);
   };
+  const [editing, setEditing] = useState<string>();
+  const [editName, setEditName] = useState("");
   const rename = (s: SavedSearch) => {
-    const n = prompt("New name", s.name)?.trim();
+    if (editing !== s.id) { setEditing(s.id); setEditName(s.name); return; }
+    const n = editName.trim();
     if (n) setSaved((all) => all.map((x) => (x.id === s.id ? { ...x, name: n } : x)));
+    setEditing(undefined);
   };
+
+  const move = (s: SavedSearch, dir: -1 | 1) =>
+    setSaved((all) => {
+      const i = all.indexOf(s);
+      const j = i + dir;
+      if (j < 0 || j >= all.length) return all;
+      const next = [...all];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
 
   return (
     <div className="saved">
+      <ProfileBar saved={saved} setSaved={setSaved} />
       <div className="toolbar">
         <input placeholder="Name this search (same name overwrites)" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && regex && save()} />
         <button disabled={!regex} onClick={save}>Save</button>
@@ -73,9 +155,15 @@ export function SavedSearches({ kind, regex, state, onLoad }: { kind: Tab; regex
             return (
             <div key={s.id} className="saved-item">
               <span className="saved-key" title={slot <= 8 ? `Shift+${slot} in the desktop app` : "Only the first 8 saved searches get hotkeys"}>{slot <= 8 ? `⇧${slot}` : ""}</span>
-              <button className="linkish" onClick={() => onLoad(structuredClone(s.state))} title={s.regex}>{s.name}</button>
+              {editing === s.id ? (
+                <input autoFocus value={editName} onChange={(e) => setEditName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && rename(s)} />
+              ) : (
+                <button className="linkish" onClick={() => onLoad(structuredClone(s.state))} title={s.regex}>{s.name}</button>
+              )}
               <button onClick={() => copy(s)}>{copied === s.id ? "Copied" : "Copy"}</button>
-              <button onClick={() => rename(s)}>Rename</button>
+              <button onClick={() => rename(s)}>{editing === s.id ? "Done" : "Rename"}</button>
+              <button onClick={() => move(s, -1)} title="Earlier hotkey">▲</button>
+              <button onClick={() => move(s, 1)} title="Later hotkey">▼</button>
               <button onClick={() => setSaved((all) => all.filter((x) => x.id !== s.id))}>✕</button>
             </div>
             );

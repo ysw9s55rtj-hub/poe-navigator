@@ -22,6 +22,8 @@ export interface Settings {
   autoClosePrice: boolean;
   /** watch the clipboard and price any item copied with Ctrl+C */
   watchClipboard: boolean;
+  /** download new versions in the background and install them on restart */
+  autoUpdate: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -36,6 +38,7 @@ export const DEFAULTS: Settings = {
   },
   autoClosePrice: true,
   watchClipboard: false,
+  autoUpdate: true,
 };
 
 const file = () => join(app.getPath("userData"), "settings.json");
