@@ -544,6 +544,8 @@ export interface Recipe {
   base: string;
   ilvl: number;
   targets: Target[];
+  /** how many targets must be hit (default: all) */
+  need?: number;
   steps: RecipeStep[];
   /** price of a fresh base item, in divines */
   baseCost?: number;
@@ -635,7 +637,7 @@ export function simulateOnce(c: Crafter, r: Recipe, rng: Rng, opts: SimOptions =
     }
     i++;
   }
-  const success = targetsMet(c, item, r.targets);
+  const success = r.need && r.need < r.targets.length ? r.targets.filter((t) => hasTarget(c, item, t)).length >= r.need : targetsMet(c, item, r.targets);
   let cost = (r.baseCost ?? 0) * bases;
   for (const [k, n] of Object.entries(used)) cost += (opts.prices?.[k] ?? 0) * n;
   return { success, cost, used, actions, bases };
