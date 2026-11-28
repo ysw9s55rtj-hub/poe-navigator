@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { REGEX_PRESETS, buildRegex, escapeRegex, numberAtLeast, type RegexPresetKey } from "@poe-nav/core";
+import { SavedSearches, Tabs, VendorRegex, type Tab } from "./RegexExtras";
 
 type Mark = "want" | "avoid";
 interface Threshold {
@@ -25,7 +26,13 @@ function load(key: string): Saved {
 }
 
 export function RegexPage() {
-  const [preset, setPreset] = useState<RegexPresetKey>("waystone");
+  const [tab, setTab] = useState<Tab>(() => (localStorage.getItem("regex:tab") as Tab) ?? "waystone");
+  useEffect(() => localStorage.setItem("regex:tab", tab), [tab]);
+  if (tab === "vendor") return <VendorRegex tab={tab} setTab={setTab} />;
+  return <ModRegex key={tab} preset={tab} setTab={setTab} />;
+}
+
+function ModRegex({ preset, setTab }: { preset: RegexPresetKey; setTab: (t: Tab) => void }) {
   const [all, setAll] = useState<Record<string, Saved>>(() =>
     Object.fromEntries(Object.keys(REGEX_PRESETS).map((k) => [k, load(k)])),
   );
@@ -75,11 +82,7 @@ export function RegexPage() {
     <div className="page single">
       <section className="content">
         <div className="toolbar">
-          <div className="seg">
-            {(Object.keys(REGEX_PRESETS) as RegexPresetKey[]).map((k) => (
-              <button key={k} className={k === preset ? "active" : ""} onClick={() => setPreset(k)}>{REGEX_PRESETS[k].label}</button>
-            ))}
-          </div>
+          <Tabs tab={preset} setTab={setTab} />
           <input placeholder="Filter mods…" value={filter} onChange={(e) => setFilter(e.target.value)} />
           <button onClick={() => setState(empty())}>Clear</button>
         </div>
@@ -90,6 +93,7 @@ export function RegexPage() {
             <span className={result.overLimit ? "down" : "muted"}>{result.length} / {LIMIT} characters</span>
             <button disabled={!result.regex} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
           </div>
+          <SavedSearches kind={preset} regex={result.regex} state={state} onLoad={(st) => setState(st as Saved)} />
           {result.ambiguous.length > 0 && (
             <div className="banner warn">Some mods share all their wording with others, so their match may be too broad.</div>
           )}

@@ -243,16 +243,62 @@ export function buildAutoTiers(overviews: Overview[], opts: AutoTierOptions = {}
   return blocks;
 }
 
-/** Put auto-tier blocks at the top of a filter, replacing any earlier generated section. */
+/**
+ * Put auto-tier blocks at the top of a filter (below any personal overrides), replacing any earlier
+ * generated section.
+ */
 export function applyAutoTiers(f: FilterFile, auto: FilterBlock[]): FilterFile {
-  const start = f.blocks.findIndex((b) => b.leading.includes(AUTO_START));
-  const end = f.blocks.findIndex((b) => b.label === AUTO_END);
-  let rest = f.blocks;
-  if (start !== -1 && end >= start) {
-    rest = [...f.blocks.slice(0, start), ...f.blocks.slice(end + 1)];
-    // keep the comments that were above the old section
-    const before = f.blocks[start].leading.filter((c) => c !== AUTO_START && !c.startsWith("Generated "));
-    if (rest[start]) rest[start] = { ...rest[start], leading: [...before, ...rest[start].leading] };
+  const oEnd = f.blocks.findIndex((b) => b.label === OVERRIDE_END);
+  if (oEnd === -1) return replaceSection(f, auto, AUTO_START, AUTO_END);
+  const head = f.blocks.slice(0, oEnd + 1);
+  const tail = replaceSection({ ...f, blocks: f.blocks.slice(oEnd + 1) }, auto, AUTO_START, AUTO_END);
+  return { ...tail, blocks: [...head, ...tail.blocks] };
+}
+
+// ---- personal override layer ----
+// Overrides live apart from the base filter (e.g. a NeverSink download), so a fresh copy of the
+// base filter can be re-applied at any time without losing them. They go above everything else.
+
+export const OVERRIDE_START = "POE-NAVIGATOR OVERRIDES START";
+export const OVERRIDE_END = "POE-NAVIGATOR OVERRIDES END";
+
+export interface Override {
+  /** exact BaseType (item name for currency and stackables) */
+  baseType: string;
+  action: "hide" | "style";
+  style?: BlockStyle;
+}
+
+export function buildOverrideBlocks(overrides: Override[]): FilterBlock[] {
+  const blocks: FilterBlock[] = [];
+  const q = (s: string) => `"${s.replace(/"/g, "")}"`;
+  const hides = overrides.filter((o) => o.action === "hide").map((o) => o.baseType);
+  if (hides.length) {
+    blocks.push({ visibility: "Hide", label: `My hidden items (${hides.length})`, leading: [], lines: [{ keyword: "BaseType", args: `== ${[...hides].sort().map(q).join(" ")}` }] });
   }
-  return { ...f, blocks: [...auto, ...rest] };
+  for (const o of overrides.filter((x) => x.action === "style")) {
+    blocks.push(setStyle({ visibility: "Show", label: `My style: ${o.baseType}`, leading: [], lines: [{ keyword: "BaseType", args: `== ${q(o.baseType)}` }] }, o.style ?? {}));
+  }
+  if (!blocks.length) return [];
+  blocks[0] = { ...blocks[0], leading: [OVERRIDE_START] };
+  blocks.push({ visibility: "Show", label: OVERRIDE_END, leading: [], lines: [{ keyword: "BaseType", args: '== "__poe_navigator_end_marker__"' }] });
+  return blocks;
+}
+
+/** Remove a generated section (between markers) and put new blocks at the top. */
+function replaceSection(f: FilterFile, blocks: FilterBlock[], start: string, end: string): FilterFile {
+  const s = f.blocks.findIndex((b) => b.leading.includes(start));
+  const e = f.blocks.findIndex((b) => b.label === end);
+  let rest = f.blocks;
+  if (s !== -1 && e >= s) {
+    rest = [...f.blocks.slice(0, s), ...f.blocks.slice(e + 1)];
+    const before = f.blocks[s].leading.filter((c) => c !== start && !c.startsWith("Generated "));
+    if (rest[s]) rest[s] = { ...rest[s], leading: [...before, ...rest[s].leading] };
+  }
+  return { ...f, blocks: [...blocks, ...rest] };
+}
+
+/** Apply overrides above everything else, replacing an earlier override section. */
+export function applyOverrides(f: FilterFile, overrides: Override[]): FilterFile {
+  return replaceSection(f, buildOverrideBlocks(overrides), OVERRIDE_START, OVERRIDE_END);
 }

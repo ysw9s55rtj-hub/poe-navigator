@@ -64,6 +64,8 @@ export interface League {
 
 export interface PriceItem {
   id: string;
+  /** poe.ninja details slug, for history lookups */
+  detailsId?: string;
   name: string;
   icon?: string;
   category: string;
@@ -106,7 +108,7 @@ interface RawCore {
 }
 interface RawExchange {
   core?: RawCore;
-  items?: { id: string; name: string; image?: string; category?: string }[];
+  items?: { id: string; name: string; image?: string; category?: string; detailsId?: string }[];
   lines?: {
     id: string;
     primaryValue: number;
@@ -150,6 +152,7 @@ export function normalizeExchange(raw: RawExchange, league: string, category: st
     const m = meta.get(l.id);
     return {
       id: l.id,
+      detailsId: m?.detailsId,
       name: m?.name ?? l.id,
       icon: iconUrl(m?.image),
       category,

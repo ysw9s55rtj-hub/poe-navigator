@@ -168,3 +168,30 @@ table.compact td { padding: 4px 8px; }
 .fl-color input[type="color"] { width: 34px; height: 26px; padding: 0; border: none; background: none; }
 @media (max-width: 860px) { .pc-grid { grid-template-columns: 1fr; } }
 .pc-price .unit { font-size: 18px; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--text); }
+.sig { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--panel-2); white-space: nowrap; }
+.sig-oversold, .sig-uptrend { color: var(--up); }
+.sig-overbought, .sig-downtrend { color: var(--down); }
+.saved { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.saved .toolbar { margin-bottom: 8px; }
+.saved-list { display: flex; flex-direction: column; gap: 6px; }
+.saved-item { display: flex; align-items: center; gap: 8px; }
+.saved-item button { padding: 3px 8px; font-size: 12px; }
+.saved-key { font-size: 11px; color: var(--muted); width: 26px; }
+button.linkish { background: none; border: none; color: var(--accent); font-size: 14px !important; padding: 0 4px !important; text-align: left; flex: 1; }
+.vendor-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+.vendor-rule { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.vendor-rule.on { border-color: var(--up); }
+.vendor-rule .steps { display: flex; gap: 4px; }
+.vendor-rule .steps button { padding: 2px 8px; font-size: 12px; }
+.vendor-rule .steps button.active { background: var(--accent); color: #1a1406; border-color: var(--accent); }
+.ov-search { position: relative; margin-bottom: 10px; }
+.ov-search input { width: 100%; }
+.ov-hits { position: absolute; z-index: 3; left: 0; right: 0; top: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+.ov-hit { display: flex; align-items: center; gap: 8px; padding: 4px 6px; }
+.ov-hit span { flex: 1; }
+.ov-hit button, .ov-head button { padding: 2px 8px; font-size: 12px; }
+.ov-row { border-top: 1px solid var(--line); padding: 8px 0; }
+.ov-head { display: flex; align-items: center; gap: 10px; }
+.ov-row .fl-style { margin-top: 8px; }

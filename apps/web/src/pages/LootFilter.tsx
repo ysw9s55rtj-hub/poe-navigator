@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  DEFAULT_TIERS, applyAutoTiers, buildAutoTiers, conditionValues, getStyle, isAction, parseFilter, serializeFilter, setStyle,
+  DEFAULT_TIERS, applyAutoTiers, applyOverrides, buildAutoTiers, type Override, conditionValues, getStyle, isAction, parseFilter, serializeFilter, setStyle,
   type BlockStyle, type FilterBlock, type FilterFile, type Rgba, type TierDef, type Visibility,
 } from "@poe-nav/core";
 import { useAllPrices, useLeague } from "../hooks";
@@ -107,6 +107,61 @@ function BlockCard({ block, onChange, onDelete }: { block: FilterBlock; onChange
   );
 }
 
+const OSTORE = "lootfilter:overrides";
+
+function OverridesCard({ overrides, setOverrides, names }: { overrides: Override[]; setOverrides: (o: Override[]) => void; names: string[] }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<string>();
+  const ql = q.trim().toLowerCase();
+  const have = new Set(overrides.map((o) => o.baseType));
+  const hits = ql.length < 2 ? [] : names.filter((n) => n.toLowerCase().includes(ql) && !have.has(n)).slice(0, 8);
+  const add = (baseType: string, action: Override["action"]) => {
+    setOverrides([...overrides, { baseType, action, style: action === "style" ? { fontSize: 40, text: { r: 255, g: 255, b: 255, a: 255 }, background: { r: 180, g: 30, b: 30, a: 255 }, border: { r: 255, g: 255, b: 255, a: 255 } } : undefined }]);
+    if (action === "style") setOpen(baseType);
+    setQ("");
+  };
+  const update = (o: Override) => setOverrides(overrides.map((x) => (x.baseType === o.baseType ? o : x)));
+  return (
+    <div className="card">
+      <h4>My overrides</h4>
+      <p className="muted small">
+        Hide or restyle single items on top of any filter. These are kept separately, so you can open a fresh
+        NeverSink download and your changes are added back when you download it.
+      </p>
+      <div className="ov-search">
+        <input placeholder="Find an item, e.g. Orb of Alchemy" value={q} onChange={(e) => setQ(e.target.value)} />
+        {hits.length > 0 && (
+          <div className="ov-hits">
+            {hits.map((n) => (
+              <div key={n} className="ov-hit">
+                <span>{n}</span>
+                <button onClick={() => add(n, "hide")}>Hide</button>
+                <button onClick={() => add(n, "style")}>Restyle</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {overrides.map((o) => (
+        <div key={o.baseType} className="ov-row">
+          <div className="ov-head">
+            <span className={`fl-vis vis-${o.action === "hide" ? "hide" : "show"}`}>{o.action === "hide" ? "Hide" : "Style"}</span>
+            {o.action === "style" ? (
+              <Preview block={setStyle({ visibility: "Show", leading: [], lines: [{ keyword: "BaseType", args: `== "${o.baseType}"` }] }, o.style ?? {})} />
+            ) : (
+              <span className="muted">{o.baseType}</span>
+            )}
+            {o.action === "style" && <button onClick={() => setOpen(open === o.baseType ? undefined : o.baseType)}>{open === o.baseType ? "Done" : "Edit"}</button>}
+            <button onClick={() => update({ ...o, action: o.action === "hide" ? "style" : "hide", style: o.style ?? { fontSize: 40 } })}>{o.action === "hide" ? "Restyle instead" : "Hide instead"}</button>
+            <button onClick={() => setOverrides(overrides.filter((x) => x !== o))}>Remove</button>
+          </div>
+          {open === o.baseType && o.action === "style" && <StyleEditor style={o.style ?? {}} onChange={(st) => update({ ...o, style: st })} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function LootFilterPage() {
   const { league } = useLeague();
   const prices = useAllPrices();
@@ -116,6 +171,11 @@ export function LootFilterPage() {
   const [shown, setShown] = useState(PAGE);
   const [tiers, setTiers] = useState<TierDef[]>(DEFAULT_TIERS);
   const [note, setNote] = useState<string>();
+  const [overrides, setOverrides] = useState<Override[]>(() => {
+    try { return JSON.parse(localStorage.getItem(OSTORE) ?? "[]"); } catch { return []; }
+  });
+  useEffect(() => localStorage.setItem(OSTORE, JSON.stringify(overrides)), [overrides]);
+  const itemNames = useMemo(() => [...new Set(prices.data.flatMap((o) => o.items.filter((i) => !i.baseType && !/\(Level \d+\)$/.test(i.name)).map((i) => i.name)))].sort(), [prices.data]);
 
   useEffect(() => {
     localStorage.setItem(STORE, serializeFilter(filter));
@@ -134,7 +194,7 @@ export function LootFilterPage() {
     setShown(PAGE);
   };
   const download = () => {
-    const blob = new Blob([serializeFilter(filter)], { type: "text/plain" });
+    const blob = new Blob([serializeFilter(applyOverrides(filter, overrides))], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = fileName.endsWith(".filter") ? fileName : fileName + ".filter";
@@ -166,10 +226,12 @@ export function LootFilterPage() {
         <div className="toolbar">
           <label className="filebtn">Open .filter<input type="file" accept=".filter,text/plain" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} /></label>
           <input value={fileName} onChange={(e) => setFileName(e.target.value)} />
-          <button onClick={download} disabled={!filter.blocks.length}>Download</button>
+          <button onClick={download} disabled={!filter.blocks.length && !overrides.length}>Download{overrides.length ? ` (+${overrides.length} overrides)` : ""}</button>
           <button onClick={add}>Add block</button>
           <button onClick={() => { setFilter({ blocks: [], trailing: [] }); setNote(undefined); }}>Clear</button>
         </div>
+
+        <OverridesCard overrides={overrides} setOverrides={setOverrides} names={itemNames} />
 
         <div className="card fl-tiers">
           <h4>Price tiers ({league || "no league"})</h4>

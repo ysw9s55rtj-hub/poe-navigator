@@ -174,3 +174,25 @@ describe("loot filter", () => {
     expect(f2.blocks[f2.blocks.length - 2].leading).toEqual(["My filter", "section: currency"]);
   });
 });
+
+import { applyOverrides, OVERRIDE_START, OVERRIDE_END } from "../src/index.ts";
+describe("override layer", () => {
+  it("puts hides and styles above everything, and re-applying replaces them", () => {
+    const base = applyAutoTiers(parseFilter(FILTER), buildAutoTiers(OVS));
+    const ov = [
+      { baseType: "Orb of Alchemy", action: "hide" as const },
+      { baseType: "Orb of Annulment", action: "style" as const, style: { fontSize: 36, background: { r: 200, g: 0, b: 0, a: 255 } } },
+    ];
+    const f1 = applyOverrides(base, ov);
+    expect(f1.blocks[0].visibility).toBe("Hide");
+    expect(f1.blocks[0].leading).toContain(OVERRIDE_START);
+    expect(getStyle(f1.blocks[1]).background).toEqual({ r: 200, g: 0, b: 0, a: 255 });
+    const f2 = applyOverrides(parseFilter(serializeFilter(f1)), ov.slice(0, 1));
+    expect(f2.blocks.filter((b) => b.label === OVERRIDE_END).length).toBe(1);
+    expect(f2.blocks.length).toBe(f1.blocks.length - 1);
+    // auto tiers refresh stays below the overrides
+    const f3 = applyAutoTiers(f2, buildAutoTiers(OVS));
+    expect(f3.blocks[0].visibility).toBe("Hide");
+    expect(f3.blocks.length).toBe(f2.blocks.length);
+  });
+});
