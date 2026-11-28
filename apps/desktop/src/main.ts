@@ -9,7 +9,7 @@ import { createServer } from "node:net";
 import { app as api, serveWebApp } from "@poe-nav/server";
 import { parseItemText } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
-import { sendKeys, sleep, stopKeys } from "./keys";
+import { foregroundProcess, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
 const PREFERRED_PORT = 38787;
@@ -19,6 +19,8 @@ let tray: Tray | undefined;
 let settings: Settings = DEFAULTS;
 let baseUrl = "";
 let lastClipboard = "";
+/** whether Path of Exile 2 is the window in front (always true off Windows, for development) */
+let gameFocused = process.platform !== "win32";
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -124,24 +126,46 @@ async function pasteRegex(slot: number) {
   await clipboard.writeText(before);
 }
 
+const bind = (accel: string, fn: () => void) => {
+  if (!accel) return;
+  try {
+    if (!globalShortcut.register(accel, fn)) console.warn(`hotkey ${accel} is taken by another app`);
+  } catch (e) {
+    console.warn(`bad hotkey ${accel}`, e);
+  }
+};
+
+// Global hotkeys swallow the key everywhere in Windows (Shift+1 would stop typing "!"), so only
+// the launcher is always on. Everything else is registered only while the game is in front.
 function registerHotkeys() {
   globalShortcut.unregisterAll();
   const h = settings.hotkeys;
-  const bind = (accel: string, fn: () => void) => {
-    if (!accel) return;
-    try {
-      if (!globalShortcut.register(accel, fn)) console.warn(`hotkey ${accel} is taken by another app`);
-    } catch (e) {
-      console.warn(`bad hotkey ${accel}`, e);
-    }
-  };
   bind(h.launcher, () => (overlay?.isVisible() ? hideOverlay() : showOverlay({ view: "launcher" })));
+  if (!gameFocused) return;
   bind(h.priceCheck, () => void priceCheck());
   bind(h.economy, () => showOverlay({ view: "economy" }));
   bind(h.invest, () => showOverlay({ view: "invest" }));
   bind(h.regex, () => showOverlay({ view: "regex" }));
   bind(h.lootFilter, () => showOverlay({ view: "loot-filter" }));
   if (h.regexSlots) for (let i = 1; i <= 8; i++) bind(`Shift+${i}`, () => void pasteRegex(i));
+}
+
+function watchGameFocus() {
+  if (process.platform !== "win32") return;
+  let busy = false;
+  setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const focused = isGameProcess(await foregroundProcess());
+      if (focused !== gameFocused) {
+        gameFocused = focused;
+        registerHotkeys();
+      }
+    } finally {
+      busy = false;
+    }
+  }, 300);
 }
 
 function watchClipboard() {
@@ -201,6 +225,7 @@ app.whenReady().then(async () => {
   createOverlay();
   createTray();
   registerHotkeys();
+  watchGameFocus();
   watchClipboard();
   if (!existsSync(join(app.getPath("userData"), "settings.json"))) {
     saveSettings(settings);

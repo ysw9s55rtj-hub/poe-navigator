@@ -162,6 +162,7 @@ function SettingsView() {
         </div>
       ))}
       <label className="check"><input type="checkbox" checked={s.hotkeys.regexSlots} onChange={(e) => save({ ...s, hotkeys: { ...s.hotkeys, regexSlots: e.target.checked } })} /> Shift + 1…8 paste saved regex searches</label>
+      <div className="muted small">Only the launcher works everywhere. The other hotkeys are active only while Path of Exile 2 is in front, so they never get in the way of typing in other apps.</div>
       <h3>Behaviour</h3>
       <label className="check"><input type="checkbox" checked={s.watchClipboard} onChange={(e) => save({ ...s, watchClipboard: e.target.checked })} /> Price any item I copy with Ctrl + C</label>
     </div>
