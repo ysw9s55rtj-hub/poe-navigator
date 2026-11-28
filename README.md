@@ -37,6 +37,7 @@ Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](ht
 | Ctrl+Shift+Space | Launcher: a searchable list of every tool |
 | Ctrl+D | Copies the item under the cursor and shows its price next to it |
 | Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
+| Ctrl+Shift+G | Campaign guide |
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
 | Esc | Closes the overlay |
 
@@ -50,7 +51,20 @@ The **Craft** page is a crafting bench and cost simulator for PoE2 gear. Pick a 
 
 The mod data (which mods roll on which bases, tiers and item levels, essences and desecrated mods) is built from Path of Building Community's PoE2 exports by `node scripts/build-craft-data.mjs` into `apps/web/public/data/craft-poe2.json`. Path of Building is MIT-licensed, and the item data is (c) Grinding Gear Games. GGG doesn't publish spawn weights, so the odds are an estimate: each tier is assumed to be 0.7× as common as the one below it (`WeightModel` in `packages/core/src/crafting.ts`).
 
+## Campaign guide
+
+The **Campaign** page has the whole route for Acts I–IV and the Interludes as a checklist: every zone, quest step, boss, permanent reward, visual cue and tip. Filters hide ticked or optional steps (for a second character), cues, tips and league-only notes. Beside it:
+
+- **Permanent rewards** adds up the skill points, spirit, life and resistances you've collected against the total, with a list of every reward step.
+- **Run timer** with a split for each act.
+- **Right now** shows your area, character level and whether you're over- or under-levelled for it (the experience penalty starts past 3 + level/16).
+
+In the desktop app, Ctrl+Shift+G opens a compact card with the steps for the zone you're in and the next zone. It reads `Client.txt`, so it moves along by itself as you go through the campaign (repeat visits to a town move forward, hideouts and maps are ignored). Pin it to keep it on screen while you play.
+
+The route and notes come from the [PoE2 Guide by domistae](https://github.com/domistae/poe2-leveling) (MIT licence, Copyright (c) 2026 domistae). `node scripts/build-campaign-data.mjs [commit]` turns their act pages into `apps/web/public/data/campaign-poe2.json`; our app draws it with its own UI. Corrections are best sent upstream so everyone benefits.
+
 ## Data
 
 - Prices: poe.ninja PoE2 API (`/poe2/api/economy/exchange/...` for exchange items, `/poe2/api/economy/stash/...` for uniques), in Divine Orbs, cached for 10 minutes.
+- Campaign route: [domistae/poe2-leveling](https://github.com/domistae/poe2-leveling), MIT.
 - Regex mod lists in `packages/core/src/mods.ts` are a hand-written starter set and need checking against the game. They'll be generated from the official trade stats data in phase 2.

@@ -12,6 +12,7 @@ export interface Hotkeys {
   invest: string;
   regex: string;
   lootFilter: string;
+  campaign: string;
   /** paste saved regex searches into the game's search box: Shift+1 … Shift+8 */
   regexSlots: boolean;
 }
@@ -34,6 +35,7 @@ export const DEFAULTS: Settings = {
     invest: "F3",
     regex: "Shift+Space",
     lootFilter: "Control+Shift+F",
+    campaign: "Control+Shift+G",
     regexSlots: true,
   },
   autoClosePrice: true,

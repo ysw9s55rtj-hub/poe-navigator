@@ -158,6 +158,7 @@ function registerHotkeys() {
   bind(h.invest, () => showOverlay({ view: "invest" }));
   bind(h.regex, () => showOverlay({ view: "regex" }));
   bind(h.lootFilter, () => showOverlay({ view: "loot-filter" }));
+  bind(h.campaign, () => showOverlay({ view: "campaign" }));
   if (h.regexSlots) for (let i = 1; i <= 8; i++) bind(`Shift+${i}`, () => void pasteRegex(i));
 }
 
