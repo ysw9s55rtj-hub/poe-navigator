@@ -14,15 +14,18 @@ import { FlippingPage } from "../pages/Flipping";
 import { PriceCheckPage } from "../pages/PriceCheck";
 import { CraftPage } from "../pages/Craft";
 import { CampaignPage } from "../pages/Campaign";
+import { StashPage } from "../pages/Stash";
+import { addCopiedText } from "../stashStore";
 import { desktop, type DesktopSettings, type Hotkeys, type UpdateStatus } from "../desktop";
 
 type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
-type ToolId = "campaign" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
+type ToolId = "campaign" | "stash" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
 
 interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
 const TOOLS: Tool[] = [
   { id: "campaign", label: "Campaign guide", hint: "Route for every act; Ctrl+Shift+G for the small in-game version", render: () => <CampaignPage inOverlay /> },
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
+  { id: "stash", label: "Stash value", hint: "Listed items, copied items and currency, priced live", render: () => <StashPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
   { id: "craft", label: "Craft", hint: "Crafting bench and cost simulator", render: () => <CraftPage /> },
   { id: "regex", label: "Regex", hint: "Waystone, tablet, relic and vendor searches", hotkey: "regex", render: () => <RegexPage /> },
@@ -104,6 +107,8 @@ function Launcher({ open, hotkeys }: { open: (v: View) => void; hotkeys?: Hotkey
 // ---- compact price popup next to the cursor ----
 function PricePopup({ text, cursor }: { text: string; cursor?: { x: number; y: number } }) {
   const { data, loading, error } = useAllPrices();
+  const { league } = useLeague();
+  const [added, setAdded] = useState(false);
   const parsed = useMemo(() => parseItemText(text), [text]);
   const result = useMemo(() => (parsed && data.length ? priceCheck(parsed, data) : undefined), [parsed, data]);
   const ov = result?.match?.overview ?? data[0];
@@ -134,6 +139,11 @@ function PricePopup({ text, cursor }: { text: string; cursor?: { x: number; y: n
         </>
       ) : (
         result && <div className="muted">{result.reason}</div>
+      )}
+      {parsed && (
+        <button className="ov-add-stash" disabled={added || !league} onClick={() => { addCopiedText(league, text); setAdded(true); }}>
+          {added ? "Added to stash value" : "Add to stash value"}
+        </button>
       )}
       <div className="muted small ov-esc">Esc or click away to close</div>
     </div>
@@ -188,6 +198,12 @@ function SettingsView() {
       <div className="muted small">Only the launcher works everywhere. The other hotkeys are active only while Path of Exile 2 is in front, so they never get in the way of typing in other apps.</div>
       <h3>Behaviour</h3>
       <label className="check"><input type="checkbox" checked={s.watchClipboard} onChange={(e) => save({ ...s, watchClipboard: e.target.checked })} /> Price any item I copy with Ctrl + C</label>
+      <h3>Trade site</h3>
+      <label className="ov-field">
+        <span>Contact email or URL</span>
+        <input defaultValue={s.contact ?? ""} placeholder="you@example.com or a project page" onBlur={(e) => e.target.value !== (s.contact ?? "") && save({ ...s, contact: e.target.value.trim() })} />
+      </label>
+      <div className="muted small">Sent with requests to pathofexile.com when the Stash page reads your listed items, as GGG asks of every tool. It isn't sent anywhere else.</div>
       <h3>Updates</h3>
       <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={(e) => save({ ...s, autoUpdate: e.target.checked })} /> Download new versions automatically and install them when I restart</label>
       <div className="toolbar">

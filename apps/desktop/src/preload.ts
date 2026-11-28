@@ -30,6 +30,15 @@ contextBridge.exposeInMainWorld("poenav", {
   resizeHud: (height: number) => ipcRenderer.invoke("hud:resize", height),
   moveHud: (dx: number, dy: number, done?: boolean) => ipcRenderer.invoke("hud:move", dx, dy, done),
   expandHud: () => ipcRenderer.invoke("hud:expand"),
+  tradeStatus: () => ipcRenderer.invoke("trade:status"),
+  tradeSignIn: () => ipcRenderer.invoke("trade:signin"),
+  tradeSignOut: () => ipcRenderer.invoke("trade:signout"),
+  tradeSync: (account: string, league: string) => ipcRenderer.invoke("trade:sync", account, league),
+  onTradeProgress: (cb: (p: { done: number; total: number }) => void) => {
+    const fn = (_e: unknown, p: { done: number; total: number }) => cb(p);
+    ipcRenderer.on("trade:progress", fn);
+    return () => ipcRenderer.removeListener("trade:progress", fn);
+  },
   updateStatus: () => ipcRenderer.invoke("update:status"),
   checkUpdate: () => ipcRenderer.invoke("update:check"),
   installUpdate: () => ipcRenderer.invoke("update:install"),

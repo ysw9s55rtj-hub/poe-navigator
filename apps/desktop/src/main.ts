@@ -11,6 +11,7 @@ import { parseClientLog, parseItemText } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
 import { foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
 import { scanScreen } from "./scan";
+import { isSignedIn, signIn, signOut, syncListed } from "./trade";
 import { download, findUpdate, runInstaller, type UpdateInfo } from "./update";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
@@ -146,6 +147,25 @@ ipcMain.handle("hud:move", (_e, dx: number, dy: number, done?: boolean) => {
     saveSettings(settings);
   }
 });
+// ---- stash value: items listed on the trade site ----
+ipcMain.handle("trade:status", async () => ({ signedIn: await isSignedIn(), account: settings.account ?? "", contact: settings.contact ?? "" }));
+ipcMain.handle("trade:signin", async () => ({ signedIn: await signIn() }));
+ipcMain.handle("trade:signout", async () => {
+  await signOut();
+  return { signedIn: false };
+});
+ipcMain.handle("trade:sync", async (e, account: string, league: string) => {
+  if (account !== settings.account) {
+    settings = { ...settings, account };
+    saveSettings(settings);
+  }
+  try {
+    return await syncListed(account, league, settings.contact ?? "", (done, total) => e.sender.send("trade:progress", { done, total }));
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+});
+
 // "Full guide" from the small window opens the big one in the overlay
 ipcMain.handle("hud:expand", () => showOverlay({ view: "campaign" }));
 
