@@ -11,6 +11,7 @@ import { parseClientLog, parseItemText } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
 import { foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
 import { scanScreen } from "./scan";
+import { isSignedIn, signIn, signOut, syncListed } from "./trade";
 import { download, findUpdate, runInstaller, type UpdateInfo } from "./update";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
@@ -146,6 +147,25 @@ ipcMain.handle("hud:move", (_e, dx: number, dy: number, done?: boolean) => {
     saveSettings(settings);
   }
 });
+// ---- stash value: items listed on the trade site ----
+ipcMain.handle("trade:status", async () => ({ signedIn: await isSignedIn(), account: settings.account ?? "", contact: settings.contact ?? "" }));
+ipcMain.handle("trade:signin", async () => ({ signedIn: await signIn() }));
+ipcMain.handle("trade:signout", async () => {
+  await signOut();
+  return { signedIn: false };
+});
+ipcMain.handle("trade:sync", async (e, account: string, league: string) => {
+  if (account !== settings.account) {
+    settings = { ...settings, account };
+    saveSettings(settings);
+  }
+  try {
+    return await syncListed(account, league, settings.contact ?? "", (done, total) => e.sender.send("trade:progress", { done, total }));
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+});
+
 // "Full guide" from the small window opens the big one in the overlay
 ipcMain.handle("hud:expand", () => showOverlay({ view: "campaign" }));
 
@@ -296,6 +316,21 @@ function readTail(path: string, bytes = 512 * 1024): string {
   return buf.toString("utf8");
 }
 
+/** Screenshot of the open stash tab, with the words Windows reads on it (for stack counts). */
+async function scanStash() {
+  if (!overlay) return { lines: [], error: "Overlay is not ready" };
+  scanning = true;
+  try {
+    overlay.hide();
+    await sleep(180);
+    return await scanScreen(false, true);
+  } finally {
+    overlay.show();
+    overlay.focus();
+    scanning = false;
+  }
+}
+
 async function scanLoot(holdAlt: boolean) {
   if (!overlay) return { lines: [], error: "Overlay is not ready" };
   scanning = true;
@@ -395,6 +430,7 @@ ipcMain.handle("filter:open-dir", () => {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });
+ipcMain.handle("stash:scan", () => scanStash());
 ipcMain.handle("loot:scan", (_e, holdAlt: boolean) => scanLoot(!!holdAlt));
 ipcMain.handle("game:area", async () => {
   const path = await clientLogPath();

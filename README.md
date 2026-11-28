@@ -51,6 +51,17 @@ The **Craft** page is a crafting bench and cost simulator for PoE2 gear. Pick a 
 
 The mod data (which mods roll on which bases, tiers and item levels, essences and desecrated mods) is built from Path of Building Community's PoE2 exports by `node scripts/build-craft-data.mjs` into `apps/web/public/data/craft-poe2.json`. Path of Building is MIT-licensed, and the item data is (c) Grinding Gear Games. GGG doesn't publish spawn weights, so the odds are an estimate: each tier is assumed to be 0.7× as common as the one below it (`WeightModel` in `packages/core/src/crafting.ts`).
 
+## Stash value
+
+The **Stash** page adds up what you own, priced live from poe.ninja, with a total per tab and a history chart (one point an hour). Items come in four ways:
+
+- **Scanned tabs**: open a currency, fragment, essence or other special tab and press "Scan the open tab" in the overlay (or give the web page a screenshot, or paste one). It finds the filled slots, recognises each item by comparing its picture with poe.ninja's, tells Greater and Perfect tiers apart by their II / III mark, and reads the stack counts (Windows' text recognition in the app, a small digit reader on the web). You check the list before it's added; names you correct are remembered for next time, and scanning a tab with the same name replaces it. Everything runs on your machine.
+- **Listed items** (desktop app): sign in to pathofexile.com in a window from the app, type your account name, and it reads every item you've listed for sale in the league. GGG's API doesn't offer PoE2 stashes yet, so this uses the trade site the same way the site itself does: the login cookie stays in the app's own browser session and only goes to pathofexile.com, requests follow the site's rate-limit headers, and they carry a User-Agent with the contact you set under Settings → Trade site. The site returns up to 100 listings per search.
+- **Copied items**: "Add what I copied" (or tick "Add every item I copy"), or "Add to stash value" in the Ctrl+D price popup.
+- **Typed in**: `12 divine`, `40 chaos`, `3x perfect exalted`. Same items stack up.
+
+Uniques and stackables use poe.ninja prices; rares use your asking price when they're listed. Switch to "My asking price" to value listed items at what you're asking.
+
 ## Campaign guide
 
 The **Campaign** page has the whole route for Acts I–IV and the Interludes as a checklist: every zone, quest step, boss, permanent reward, visual cue and tip. Filters hide ticked or optional steps (for a second character), cues, tips and league-only notes. Beside it:

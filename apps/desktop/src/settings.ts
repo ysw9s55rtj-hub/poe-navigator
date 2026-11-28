@@ -25,6 +25,10 @@ export interface Settings {
   watchClipboard: boolean;
   /** download new versions in the background and install them on restart */
   autoUpdate: boolean;
+  /** contact email or URL sent with trade-site requests (GGG asks tools for one) */
+  contact?: string;
+  /** PoE account name including the #1234 part, for reading listed items */
+  account?: string;
   /** where the small in-game campaign guide sits (screen pixels) */
   hud?: { x: number; y: number; width: number };
 }

@@ -1,3 +1,4 @@
+import type { StashEntry } from "@poe-nav/core";
 // Typed access to the desktop app's bridge (undefined in a normal browser).
 
 export interface Hotkeys {
@@ -16,6 +17,8 @@ export interface DesktopSettings {
   autoClosePrice: boolean;
   watchClipboard: boolean;
   autoUpdate: boolean;
+  contact?: string;
+  account?: string;
 }
 
 export interface UpdateStatus {
@@ -55,6 +58,14 @@ export interface DesktopBridge {
   moveHud(dx: number, dy: number, done?: boolean): Promise<void>;
   /** open the full campaign guide in the overlay */
   expandHud(): Promise<void>;
+  /** screenshot of the open stash tab plus the words on it */
+  scanStash(): Promise<{ lines: string[]; words?: { text: string; x: number; y: number; w: number; h: number }[]; image?: string; error?: string }>;
+  tradeStatus(): Promise<{ signedIn: boolean; account: string; contact: string }>;
+  tradeSignIn(): Promise<{ signedIn: boolean }>;
+  tradeSignOut(): Promise<{ signedIn: boolean }>;
+  /** read the items an account has listed on the trade site in a league */
+  tradeSync(account: string, league: string): Promise<{ entries: StashEntry[]; total: number; error?: undefined } | { error: string }>;
+  onTradeProgress(cb: (p: { done: number; total: number }) => void): () => void;
   updateStatus(): Promise<UpdateStatus>;
   checkUpdate(): Promise<UpdateStatus>;
   installUpdate(): Promise<boolean>;
