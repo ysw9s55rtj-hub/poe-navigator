@@ -111,7 +111,7 @@ export function EconomyPage() {
                     </td>
                     <td className="num"><Price value={i.value} primary={data.primary} rates={data.rates} /></td>
                     <td className="num"><Change pct={i.change} /></td>
-                    <td><Sparkline data={i.sparkline} /></td>
+                    <td><Sparkline data={i.sparkline} up={i.change === undefined ? undefined : i.change >= 0} /></td>
                     <td className="num muted">{i.listings !== undefined ? i.listings : formatPrice(i.volume)}</td>
                   </tr>
                   {open === i.category + i.id && (

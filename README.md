@@ -10,7 +10,8 @@ POE Navigator is a fan project and is not affiliated with or endorsed by Grindin
 | --- | --- |
 | `packages/core` | Shared, framework-free logic: poe.ninja normalisation, flipping and market signals, treemap layout, regex builder, mod lists, item-text parser, price matching, loot filter parse/serialise/auto-tiers. Unit tested. |
 | `apps/server` | Small Hono server. Proxies and caches poe.ninja (it sends no CORS headers) and serves the built web app. |
-| `apps/web` | React + Vite front end. |
+| `apps/web` | React + Vite front end, including the in-game overlay UI at `/overlay`. |
+| `apps/desktop` | Windows overlay app (Electron). Runs the API in-process, shows the web UI as an always-on-top overlay, and adds global hotkeys. |
 
 ## Running
 
@@ -26,6 +27,22 @@ npm run typecheck
 Behind an HTTP proxy, start Node with `NODE_USE_ENV_PROXY=1` so `fetch` honours `HTTPS_PROXY`.
 
 Environment variables: `PORT` (8787), `CACHE_TTL_MS` (600000), `POE_NAV_USER_AGENT`.
+
+## Windows overlay app
+
+Download the installer from the latest **Windows app** run under the repo's Actions tab (artifact `POE-Navigator-Setup`). Run Path of Exile 2 in **windowed fullscreen** so the overlay can draw on top.
+
+| Default hotkey | What it does |
+| --- | --- |
+| Ctrl+Shift+Space | Launcher: a searchable list of every tool |
+| Ctrl+D | Copies the item under the cursor and shows its price next to it |
+| Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
+| Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
+| Esc | Closes the overlay |
+
+Hotkeys can be changed under the tray icon's Settings. The loot filter page gets a **Save to game folder** button that writes into `Documents/My Games/Path of Exile 2`.
+
+Build it locally on Windows with `npm run desktop:dist`. The installer lands in `apps/desktop/release/`.
 
 ## Data
 

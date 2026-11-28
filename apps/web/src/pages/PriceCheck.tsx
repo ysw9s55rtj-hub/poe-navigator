@@ -79,7 +79,7 @@ export function PriceCheckPage() {
                     </div>
                   )}
                   <div className="pc-trend">
-                    <Sparkline data={result.match.item.sparkline} width={160} height={36} /> <Change pct={result.match.item.change} /> over 7 days
+                    <Sparkline up={(result.match.item.change ?? 0) >= 0} data={result.match.item.sparkline} width={160} height={36} /> <Change pct={result.match.item.change} /> over 7 days
                   </div>
                   <div className="muted small">
                     {result.match.item.listings !== undefined

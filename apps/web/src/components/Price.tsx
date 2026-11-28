@@ -43,7 +43,7 @@ export function Change({ pct }: { pct?: number }) {
   return <span className={cls}>{pct > 0 ? "+" : ""}{pct.toFixed(1)}%</span>;
 }
 
-export function Sparkline({ data, width = 72, height = 20 }: { data: (number | null)[]; width?: number; height?: number }) {
+export function Sparkline({ data, width = 72, height = 20, up }: { data: (number | null)[]; width?: number; height?: number; up?: boolean }) {
   const pts = data.map((v, i) => [i, v] as const).filter((p): p is readonly [number, number] => p[1] !== null);
   if (pts.length < 2) return <svg width={width} height={height} />;
   const ys = pts.map((p) => p[1]);
@@ -53,7 +53,8 @@ export function Sparkline({ data, width = 72, height = 20 }: { data: (number | n
   const d = pts
     .map(([i, v], k) => `${k ? "L" : "M"}${((i / n) * (width - 2) + 1).toFixed(1)},${(height - 1 - ((v - min) / span) * (height - 2)).toFixed(1)}`)
     .join(" ");
-  const rising = ys[ys.length - 1] >= ys[0];
+  // colour follows the reported change when given, otherwise first vs last point
+  const rising = up ?? ys[ys.length - 1] >= ys[0];
   return (
     <svg width={width} height={height} className="spark" aria-hidden>
       <path d={d} fill="none" stroke={rising ? "var(--up)" : "var(--down)"} strokeWidth="1.5" />

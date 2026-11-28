@@ -4,6 +4,7 @@ import {
   type BlockStyle, type FilterBlock, type FilterFile, type Rgba, type TierDef, type Visibility,
 } from "@poe-nav/core";
 import { useAllPrices, useLeague } from "../hooks";
+import { desktop } from "../desktop";
 
 const STORE = "lootfilter:text";
 const PAGE = 60;
@@ -227,6 +228,14 @@ export function LootFilterPage() {
           <label className="filebtn">Open .filter<input type="file" accept=".filter,text/plain" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} /></label>
           <input value={fileName} onChange={(e) => setFileName(e.target.value)} />
           <button onClick={download} disabled={!filter.blocks.length && !overrides.length}>Download{overrides.length ? ` (+${overrides.length} overrides)` : ""}</button>
+          {desktop && (
+            <button
+              disabled={!filter.blocks.length && !overrides.length}
+              onClick={async () => setNote(`Saved to ${await desktop!.saveFilter(fileName, serializeFilter(applyOverrides(filter, overrides)))}. In game, pick it under Options, Game, Item Filter, or reload it if it's already selected.`)}
+            >
+              Save to game folder
+            </button>
+          )}
           <button onClick={add}>Add block</button>
           <button onClick={() => { setFilter({ blocks: [], trailing: [] }); setNote(undefined); }}>Clear</button>
         </div>
