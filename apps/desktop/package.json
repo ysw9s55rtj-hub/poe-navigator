@@ -1,0 +1,45 @@
+{
+  "name": "@poe-nav/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "POE Navigator: Path of Exile 2 overlay",
+  "author": "POE Navigator",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "bundle": "node build.mjs",
+    "start": "npm run bundle && electron .",
+    "dist": "npm run bundle && electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "@poe-nav/core": "*",
+    "@poe-nav/server": "*",
+    "electron": "45.5.0",
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "app.poenavigator.desktop",
+    "productName": "POE Navigator",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "web/**",
+      "package.json"
+    ],
+    "npmRebuild": false,
+    "asar": true,
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "electronVersion": "45.5.0"
+  }
+}

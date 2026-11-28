@@ -68,15 +68,18 @@ export function SavedSearches({ kind, regex, state, onLoad }: { kind: Tab; regex
       </div>
       {mine.length > 0 && (
         <div className="saved-list">
-          {mine.map((s, i) => (
+          {mine.map((s) => {
+            const slot = saved.indexOf(s) + 1; // hotkeys use the position across all saved searches
+            return (
             <div key={s.id} className="saved-item">
-              <span className="saved-key" title="Overlay hotkey (desktop app)">⇧{i + 1}</span>
+              <span className="saved-key" title={slot <= 8 ? `Shift+${slot} in the desktop app` : "Only the first 8 saved searches get hotkeys"}>{slot <= 8 ? `⇧${slot}` : ""}</span>
               <button className="linkish" onClick={() => onLoad(structuredClone(s.state))} title={s.regex}>{s.name}</button>
               <button onClick={() => copy(s)}>{copied === s.id ? "Copied" : "Copy"}</button>
               <button onClick={() => rename(s)}>Rename</button>
               <button onClick={() => setSaved((all) => all.filter((x) => x.id !== s.id))}>✕</button>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

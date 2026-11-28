@@ -1,0 +1,265 @@
+// In-game overlay UI, shown by the desktop app over the game.
+// In a normal browser, open /overlay?view=launcher (or price, economy, …) to preview it.
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { parseItemText, priceCheck, formatPrice } from "@poe-nav/core";
+import { useAllPrices, useLeague } from "../hooks";
+import { AllUnits, Change, Price, Sparkline } from "../components/Price";
+import { EconomyPage } from "../pages/Economy";
+import { InvestPage } from "../pages/Invest";
+import { RegexPage } from "../pages/Regex";
+import { LootFilterPage } from "../pages/LootFilter";
+import { HeatmapPage } from "../pages/Heatmap";
+import { FlippingPage } from "../pages/Flipping";
+import { PriceCheckPage } from "../pages/PriceCheck";
+import { desktop, type DesktopSettings, type Hotkeys } from "../desktop";
+
+type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
+type ToolId = "economy" | "invest" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
+
+interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
+const TOOLS: Tool[] = [
+  { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
+  { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
+  { id: "regex", label: "Regex", hint: "Waystone, tablet, relic and vendor searches", hotkey: "regex", render: () => <RegexPage /> },
+  { id: "loot-filter", label: "Loot filter", hint: "Scan loot, restyle or hide items, price tiers", hotkey: "lootFilter", render: () => <LootFilterPage /> },
+  { id: "heatmap", label: "Heatmap", hint: "Where the market is moving", render: () => <HeatmapPage /> },
+  { id: "flipping", label: "Flipping", hint: "Spreads and weekly lows", render: () => <FlippingPage /> },
+  { id: "price-check", label: "Price check", hint: "Paste any item", hotkey: "priceCheck", render: () => <PriceCheckPage /> },
+];
+
+const pretty = (accel?: string) => (accel ?? "").replace(/Control/g, "Ctrl").replace(/\+/g, " + ");
+
+function useDesktopSettings() {
+  const [s, setS] = useState<DesktopSettings>();
+  useEffect(() => {
+    desktop?.getSettings().then(setS);
+  }, []);
+  return [s, async (n: DesktopSettings) => setS(await desktop!.setSettings(n))] as const;
+}
+
+// ---- launcher: a searchable command palette ----
+function Launcher({ open, hotkeys }: { open: (v: View) => void; hotkeys?: Hotkeys }) {
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  const items = useMemo(() => {
+    const all: { id: View; label: string; hint: string; key?: string }[] = [
+      ...TOOLS.map((t) => ({ id: t.id as View, label: t.label, hint: t.hint, key: t.hotkey ? (hotkeys?.[t.hotkey] as string) : undefined })),
+      { id: "settings", label: "Settings and hotkeys", hint: "Change shortcuts and behaviour" },
+    ];
+    const ql = q.trim().toLowerCase();
+    return ql ? all.filter((i) => (i.label + " " + i.hint).toLowerCase().includes(ql)) : all;
+  }, [q, hotkeys]);
+  return (
+    <div className="ov-launcher" onClick={(e) => e.stopPropagation()}>
+      <div className="ov-brand"><img src="/favicon.svg" alt="" width={22} /> POE Navigator</div>
+      <input
+        ref={ref}
+        placeholder="Type to find a tool…"
+        value={q}
+        onChange={(e) => { setQ(e.target.value); setSel(0); }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") setSel((s) => Math.min(items.length - 1, s + 1));
+          if (e.key === "ArrowUp") setSel((s) => Math.max(0, s - 1));
+          if (e.key === "Enter" && items[sel]) open(items[sel].id);
+        }}
+      />
+      <div className="ov-tools">
+        {items.map((i, k) => (
+          <button key={i.id} className={k === sel ? "sel" : ""} onMouseEnter={() => setSel(k)} onClick={() => open(i.id)}>
+            <b>{i.label}</b>
+            <span className="muted">{i.hint}</span>
+            {i.key && <kbd>{pretty(i.key)}</kbd>}
+          </button>
+        ))}
+      </div>
+      {hotkeys?.regexSlots && <div className="muted small">Shift + 1…8 pastes your saved searches into the game's search box.</div>}
+    </div>
+  );
+}
+
+// ---- compact price popup next to the cursor ----
+function PricePopup({ text, cursor }: { text: string; cursor?: { x: number; y: number } }) {
+  const { data, loading, error } = useAllPrices();
+  const parsed = useMemo(() => parseItemText(text), [text]);
+  const result = useMemo(() => (parsed && data.length ? priceCheck(parsed, data) : undefined), [parsed, data]);
+  const ov = result?.match?.overview ?? data[0];
+  const w = 340;
+  const style = cursor
+    ? { left: Math.min(Math.max(8, cursor.x + 24), window.innerWidth - w - 8), top: Math.min(Math.max(8, cursor.y - 40), window.innerHeight - 320) }
+    : { left: "50%", top: "30%", transform: "translateX(-50%)" };
+  return (
+    <div className="ov-price" style={{ ...style, width: w }} onClick={(e) => e.stopPropagation()}>
+      <div className="ov-price-name">{parsed?.name}{parsed && parsed.baseType !== parsed.name && <small> {parsed.baseType}</small>}</div>
+      {loading && <div className="muted">Loading prices…</div>}
+      {error && <div className="down">{error}</div>}
+      {result?.match && ov ? (
+        <>
+          <div className="ov-price-main"><Price value={result.match.item.value} primary={ov.primary} rates={ov.rates} /></div>
+          <AllUnits value={result.match.item.value} rates={ov.rates} />
+          {parsed?.stackSize && parsed.stackSize > 1 && result.total !== undefined && (
+            <div>Stack of {parsed.stackSize}: <Price value={result.total} primary={ov.primary} rates={ov.rates} /></div>
+          )}
+          <div className="ov-price-trend"><Sparkline up={(result.match.item.change ?? 0) >= 0} data={result.match.item.sparkline} width={140} height={30} /> <Change pct={result.match.item.change} /> 7d</div>
+          <div className="muted small">
+            {result.match.item.listings !== undefined ? `${result.match.item.listings} listings` : `volume ${formatPrice(result.match.item.volume)} div/day`}
+            {result.match.item.lowConfidence && " · low confidence"}
+          </div>
+          {result.variants.length > 0 && (
+            <div className="muted small">Other versions: {result.variants.slice(0, 3).map((v) => `${v.item.baseType ?? v.item.name} ${formatPrice(v.item.value)} div`).join(" · ")}</div>
+          )}
+        </>
+      ) : (
+        result && <div className="muted">{result.reason}</div>
+      )}
+      <div className="muted small ov-esc">Esc or click away to close</div>
+    </div>
+  );
+}
+
+// ---- settings ----
+function toAccelerator(e: React.KeyboardEvent): string | undefined {
+  const k = e.key;
+  if (["Control", "Shift", "Alt", "Meta"].includes(k)) return undefined;
+  const parts = [e.ctrlKey && "Control", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean) as string[];
+  const key = k === " " ? "Space" : k.length === 1 ? k.toUpperCase() : k;
+  return [...parts, key].join("+");
+}
+
+function SettingsView() {
+  const [s, save] = useDesktopSettings();
+  const [recording, setRecording] = useState<keyof Hotkeys>();
+  if (!desktop) return <div className="ov-panel-body pad">Settings are available in the desktop app.</div>;
+  if (!s) return <div className="ov-panel-body pad muted">Loading…</div>;
+  const rows: [keyof Hotkeys, string][] = [
+    ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
+    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"],
+  ];
+  return (
+    <div className="ov-settings">
+      <h3>Hotkeys</h3>
+      <p className="muted small">Click a hotkey, then press the new combination. Esc cancels, Backspace clears.</p>
+      {rows.map(([k, label]) => (
+        <div key={k} className="ov-hk">
+          <span>{label}</span>
+          <button
+            className={recording === k ? "recording" : ""}
+            onClick={() => setRecording(k)}
+            onKeyDown={(e) => {
+              if (recording !== k) return;
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.key === "Escape") return setRecording(undefined);
+              if (e.key === "Backspace") { save({ ...s, hotkeys: { ...s.hotkeys, [k]: "" } }); return setRecording(undefined); }
+              const a = toAccelerator(e);
+              if (a) { save({ ...s, hotkeys: { ...s.hotkeys, [k]: a } }); setRecording(undefined); }
+            }}
+          >
+            {recording === k ? "Press keys…" : pretty(s.hotkeys[k] as string) || "none"}
+          </button>
+        </div>
+      ))}
+      <label className="check"><input type="checkbox" checked={s.hotkeys.regexSlots} onChange={(e) => save({ ...s, hotkeys: { ...s.hotkeys, regexSlots: e.target.checked } })} /> Shift + 1…8 paste saved regex searches</label>
+      <div className="muted small">Only the launcher works everywhere. The other hotkeys are active only while Path of Exile 2 is in front, so they never get in the way of typing in other apps.</div>
+      <h3>Behaviour</h3>
+      <label className="check"><input type="checkbox" checked={s.watchClipboard} onChange={(e) => save({ ...s, watchClipboard: e.target.checked })} /> Price any item I copy with Ctrl + C</label>
+    </div>
+  );
+}
+
+function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void }) {
+  return (
+    <div className="ov-welcome" onClick={(e) => e.stopPropagation()}>
+      <h2>POE Navigator is running</h2>
+      <p>It lives in the system tray and wakes up with hotkeys while you play:</p>
+      <ul>
+        <li><kbd>{pretty(hotkeys?.launcher)}</kbd> opens the launcher with every tool</li>
+        <li><kbd>{pretty(hotkeys?.priceCheck)}</kbd> prices the item under your cursor</li>
+        <li><kbd>Shift + 1…8</kbd> pastes your saved regex searches</li>
+      </ul>
+      <p className="muted small">Run Path of Exile 2 in windowed fullscreen so overlays can show on top of it.</p>
+      <button onClick={() => open("launcher")}>Open the launcher</button>
+    </div>
+  );
+}
+
+export function Overlay() {
+  const params = new URLSearchParams(location.search);
+  const [view, setView] = useState<View | undefined>(desktop ? undefined : ((params.get("view") as View) ?? "launcher"));
+  const [text, setText] = useState(params.get("text") ?? "");
+  const [cursor, setCursor] = useState<{ x: number; y: number }>();
+  const [settings] = useDesktopSettings();
+  const { leagues, league, setLeague } = useLeague();
+
+  useEffect(() => {
+    document.documentElement.classList.add("overlay-mode");
+    if (!desktop) return;
+    const off1 = desktop.onShow((r) => { setView(r.view as View); setText(r.text ?? ""); setCursor(r.cursor); });
+    const off2 = desktop.onHide(() => setView(undefined));
+    return () => { off1(); off2(); };
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const [pinned, setPinned] = useState(false);
+  const [seeThrough, setSeeThrough] = useState(false);
+  const passthrough = useRef(false);
+  useEffect(() => {
+    // a pinned panel stays put while you play: clicks outside it go to the game
+    desktop?.setPinned(pinned);
+    if (!pinned || !desktop) return;
+    const onMove = (e: MouseEvent) => {
+      const outside = !(e.target as Element | null)?.closest?.(".ov-panel");
+      if (outside !== passthrough.current) {
+        passthrough.current = outside;
+        void desktop!.setPassthrough(outside);
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      passthrough.current = false;
+      void desktop!.setPassthrough(false);
+    };
+  }, [pinned]);
+  useEffect(() => { if (!view) { setPinned(false); setSeeThrough(false); } }, [view]);
+
+  const close = () => (desktop ? desktop.hide() : setView("launcher"));
+  if (!view) return null;
+  const tool = TOOLS.find((t) => t.id === view);
+  const docked = view === "loot-filter";
+  const dim = view !== "price" && !docked;
+
+  return (
+    <div className={`ov-root ${dim ? "dim" : ""}`} onClick={() => !pinned && close()}>
+      {view === "launcher" && <Launcher open={setView} hotkeys={settings?.hotkeys} />}
+      {view === "welcome" && <Welcome hotkeys={settings?.hotkeys} open={setView} />}
+      {view === "price" && <PricePopup text={text} cursor={cursor} />}
+      {(tool || view === "settings") && (
+        <div className={`ov-panel ${docked ? "dock-right" : ""} ${seeThrough ? "see-through" : ""}`} onClick={(e) => e.stopPropagation()}>
+          <div className="ov-panel-head">
+            <button className="ov-back" onClick={() => setView("launcher")} title="All tools">☰</button>
+            <b>{tool?.label ?? "Settings"}</b>
+            {docked && (
+              <>
+                <button className={pinned ? "on" : ""} onClick={() => setPinned(!pinned)} title="Pin: keep this open and let clicks outside it reach the game">📌</button>
+                <button className={seeThrough ? "on" : ""} onClick={() => setSeeThrough(!seeThrough)} title="See-through: fade the panel until you point at it">👁</button>
+              </>
+            )}
+            <span className="spacer" />
+            <select value={league} onChange={(e) => setLeague(e.target.value)}>
+              {leagues.map((l) => <option key={l.slug} value={l.name}>{l.name}</option>)}
+            </select>
+            <button onClick={close} title="Close (Esc)">✕</button>
+          </div>
+          <div className="ov-panel-body">{tool ? tool.render() : <SettingsView />}</div>
+        </div>
+      )}
+    </div>
+  );
+}

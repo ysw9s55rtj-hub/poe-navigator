@@ -8,3 +8,4 @@ export * from "./pricecheck.ts";
 export * from "./lootfilter.ts";
 export * from "./history.ts";
 export * from "./vendor.ts";
+export * from "./filtermatch.ts";

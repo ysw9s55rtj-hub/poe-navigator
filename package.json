@@ -3,13 +3,17 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @poe-nav/server & npm run dev -w @poe-nav/web",
     "build": "npm run build -w @poe-nav/web",
     "start": "npm run start -w @poe-nav/server",
     "test": "npm test -w @poe-nav/core",
-    "typecheck": "tsc -p packages/core && tsc -p apps/server && tsc -p apps/web"
+    "typecheck": "tsc -p packages/core && tsc -p apps/server && tsc -p apps/web && tsc -p apps/desktop",
+    "desktop:dist": "npm run build && npm run dist -w @poe-nav/desktop"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

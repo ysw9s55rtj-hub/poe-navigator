@@ -1,0 +1,56 @@
+import { app } from "electron";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+export interface Hotkeys {
+  /** open the tool launcher */
+  launcher: string;
+  /** copy the hovered item and price it */
+  priceCheck: string;
+  /** open a tool directly */
+  economy: string;
+  invest: string;
+  regex: string;
+  lootFilter: string;
+  /** paste saved regex searches into the game's search box: Shift+1 … Shift+8 */
+  regexSlots: boolean;
+}
+
+export interface Settings {
+  hotkeys: Hotkeys;
+  /** close the price popup when the mouse leaves it */
+  autoClosePrice: boolean;
+  /** watch the clipboard and price any item copied with Ctrl+C */
+  watchClipboard: boolean;
+}
+
+export const DEFAULTS: Settings = {
+  hotkeys: {
+    launcher: "Control+Shift+Space",
+    priceCheck: "Control+D",
+    economy: "Control+Shift+E",
+    invest: "F3",
+    regex: "Shift+Space",
+    lootFilter: "Control+Shift+F",
+    regexSlots: true,
+  },
+  autoClosePrice: true,
+  watchClipboard: false,
+};
+
+const file = () => join(app.getPath("userData"), "settings.json");
+
+export function loadSettings(): Settings {
+  try {
+    if (!existsSync(file())) return structuredClone(DEFAULTS);
+    const s = JSON.parse(readFileSync(file(), "utf8"));
+    return { ...DEFAULTS, ...s, hotkeys: { ...DEFAULTS.hotkeys, ...(s.hotkeys ?? {}) } };
+  } catch {
+    return structuredClone(DEFAULTS);
+  }
+}
+
+export function saveSettings(s: Settings) {
+  mkdirSync(dirname(file()), { recursive: true });
+  writeFileSync(file(), JSON.stringify(s, null, 2));
+}
