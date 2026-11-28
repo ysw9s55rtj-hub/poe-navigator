@@ -25,8 +25,7 @@ function TradeSync({ league, onEntries }: { league: string; onEntries: (e: Stash
   }, []);
   if (!desktop) {
     return (
-      <div className="st-card">
-        <h4>Listed items</h4>
+      <div className="st-pane">
         <p className="muted small">In the desktop app you can sign in to pathofexile.com and pull in every item you have listed for sale.</p>
       </div>
     );
@@ -44,8 +43,7 @@ function TradeSync({ league, onEntries }: { league: string; onEntries: (e: Stash
     }
   };
   return (
-    <div className="st-card">
-      <h4>Listed items <span className="muted small">from the trade site</span></h4>
+    <div className="st-pane">
       {!status ? <span className="muted small">Checking…</span> : !status.signedIn ? (
         <>
           <p className="muted small">Sign in to pathofexile.com in a window from this app. Your login stays in that window and is only sent to pathofexile.com.</p>
@@ -54,7 +52,7 @@ function TradeSync({ league, onEntries }: { league: string; onEntries: (e: Stash
       ) : (
         <>
           {!status.contact && <div className="st-warn">Add a contact email or URL under Settings → Trade site first. GGG asks every tool to send one.</div>}
-          <div className="toolbar">
+          <div className="st-inline">
             <input placeholder="Account name, e.g. Eren#1234" value={account} onChange={(e) => setAccount(e.target.value)} />
             <button className="primary" disabled={busy || !account.trim() || !status.contact} onClick={sync}>{busy ? "Reading…" : "Read listed items"}</button>
           </div>
@@ -132,120 +130,141 @@ export function StashPage() {
     update((l) => (s === "all" ? [] : l.filter((x) => x.source !== s)));
   };
 
+  const [pane, setPane] = useState<"scan" | "listed" | "type" | "copy">(() => (localStorage.getItem("stash:pane") as "scan") ?? "scan");
+  useEffect(() => localStorage.setItem("stash:pane", pane), [pane]);
+  const icons = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const o of data) for (const i of o.items) if (i.icon && !m.has(i.name)) m.set(i.name, i.icon);
+    return m;
+  }, [data]);
+  const change = mine.length > 1 && mine[0].total > 0 ? ((sum.total - mine[0].total) / mine[0].total) * 100 : undefined;
+
   return (
     <div className="page single wide">
       <div className="st">
         <section className="st-main">
-          <div className="st-head">
-            <div>
-              <div className="muted small">Stash value · {league}</div>
+          <div className="st-hero">
+            <div className="st-hero-main">
+              <div className="st-eyebrow">Stash value · {league}</div>
               <div className="st-total">{cur ? <Price value={sum.total} primary={primary} rates={rates} /> : "–"}</div>
-              <div className="muted small">
-                {sum.priced} priced{sum.unpriced ? `, ${sum.unpriced} without a price` : ""}
-                {loading && " · loading prices…"}{error && ` · ${error}`}
+              <div className="st-meta">
+                {change !== undefined && <span className={`st-delta ${change >= 0 ? "up" : "down"}`}>{change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)}%</span>}
+                <span>{sum.priced} priced{sum.unpriced ? ` · ${sum.unpriced} unpriced` : ""}</span>
+                {loading && <span>loading prices…</span>}{error && <span>{error}</span>}
               </div>
             </div>
             {mine.length > 1 && (
-              <div className="st-history" title="Total over time (one point per hour)">
-                <Sparkline data={mine.map((h) => h.total)} width={220} height={48} />
-                <div className="muted small">{mine.length} points since {new Date(mine[0].at).toLocaleDateString()}</div>
+              <div className="st-trend" title={`Total over time, one point per hour since ${new Date(mine[0].at).toLocaleDateString()}`}>
+                <Sparkline data={mine.map((h) => h.total)} width={180} height={40} />
               </div>
             )}
-            <span className="spacer" />
-            <div className="seg" title="How listed items are valued">
-              <button className={mode === "market" ? "active" : ""} onClick={() => setMode("market")} title="poe.ninja price wherever there is one, your asking price otherwise">Market price</button>
-              <button className={mode === "listing" ? "active" : ""} onClick={() => setMode("listing")} title="Your asking price for listed items">My asking price</button>
-            </div>
-            <UnitToggle />
-          </div>
-
-          <div className="st-tabs">
-            {sum.byTab.slice(0, 12).map((t) => (
-              <div key={t.tab} className="st-tab">
-                <span className="st-tab-name">{t.tab}</span>
-                <b>{cur ? <Price value={t.value} primary={primary} rates={rates} /> : formatPrice(t.value)}</b>
-                <span className="muted small">{t.count} item{t.count === 1 ? "" : "s"}</span>
+            <div className="st-hero-opts">
+              <div className="seg small-seg" title="How listed items are valued">
+                <button className={mode === "market" ? "active" : ""} onClick={() => setMode("market")} title="poe.ninja price wherever there is one, your asking price otherwise">Market</button>
+                <button className={mode === "listing" ? "active" : ""} onClick={() => setMode("listing")} title="Your asking price for listed items">Asking</button>
               </div>
-            ))}
+              <UnitToggle />
+            </div>
+            {sum.byTab.length > 0 && (
+              <div className="st-chips">
+                {sum.byTab.slice(0, 12).map((t) => (
+                  <button key={t.tab} className={`st-chip ${q === t.tab ? "on" : ""}`} onClick={() => setQ(q === t.tab ? "" : t.tab)} title={`${t.count} item${t.count === 1 ? "" : "s"}`}>
+                    <span>{t.tab}</span>
+                    <b>{cur ? <Price value={t.value} primary={primary} rates={rates} /> : formatPrice(t.value)}</b>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="toolbar">
-            <input placeholder="Search items or tabs" value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="seg">
-              {(["all", "screen", "trade", "copy", "manual"] as const).map((s) => (
-                <button key={s} className={src === s ? "active" : ""} onClick={() => setSrc(s)}>{s === "all" ? "All" : SOURCE_LABEL[s]}</button>
+          <div className="st-bar">
+            <input className="st-search" placeholder="Search items or tabs" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="st-filter">
+              {(["all", "screen", "trade", "copy", "manual"] as const).map((k) => (
+                <button key={k} className={src === k ? "on" : ""} onClick={() => setSrc(k)}>{k === "all" ? "All" : SOURCE_LABEL[k]}</button>
               ))}
             </div>
             <span className="spacer" />
-            <button onClick={() => clear(src)} disabled={!entries.length}>{armed === src ? "Click again to remove" : src === "all" ? "Remove everything" : `Remove ${SOURCE_LABEL[src].toLowerCase()}`}</button>
+            <button className="st-ghost" onClick={() => clear(src)} disabled={!entries.length}>{armed === src ? "Click again to remove" : src === "all" ? "Clear all" : `Clear ${SOURCE_LABEL[src].toLowerCase()}`}</button>
           </div>
 
           {entries.length === 0 ? (
             <div className="st-empty">
-              <h3>Nothing here yet</h3>
-              <p className="muted">Scan a stash tab, read your listed items, copy items in game with Ctrl+C, or type in currency like <code>12 divine</code> on the right.</p>
+              <div className="st-empty-icon">◈</div>
+              <b>Nothing counted yet</b>
+              <span className="muted small">Scan a stash tab, read your listed items, copy items with Ctrl+C, or type in currency like <code>12 divine</code>.</span>
             </div>
           ) : (
-            <table className="st-table">
-              <thead>
-                <tr><th>Item</th><th>Qty</th><th>Tab</th><th>From</th><th>Each</th><th>Value</th><th>Asking</th><th /></tr>
-              </thead>
-              <tbody>
-                {rows.map((v) => (
-                  <tr key={v.entry.id} className={v.value === undefined ? "unpriced" : ""}>
-                    <td>
-                      <span className={`st-name ${v.entry.rarity?.toLowerCase() ?? ""}`}>{v.entry.name}</span>
-                      {v.entry.baseType && v.entry.baseType !== v.entry.name && <span className="muted small"> {v.entry.baseType}</span>}
-                    </td>
-                    <td>
+            <div className="st-list">
+              <div className="st-row st-row-head">
+                <span>Item</span><span className="num">Qty</span><span className="num">Each</span><span className="num">Value</span><span />
+              </div>
+              {rows.map((v) => {
+                const icon = icons.get(v.entry.name) ?? v.entry.icon;
+                return (
+                  <div key={v.entry.id} className={`st-row ${v.value === undefined ? "unpriced" : ""}`}>
+                    <span className="st-item">
+                      {icon ? <img src={`/api/icon?u=${encodeURIComponent(icon)}`} alt="" loading="lazy" /> : <i className="st-noicon" />}
+                      <span className="st-item-text">
+                        <span className={`st-name ${v.entry.rarity?.toLowerCase() ?? ""}`}>{v.entry.name}</span>
+                        <span className="st-sub">
+                          {[v.entry.baseType && v.entry.baseType !== v.entry.name ? v.entry.baseType : "", v.entry.tab ?? "", SOURCE_LABEL[v.entry.source], v.entry.listed ? `asking ${formatPrice(v.entry.listed.amount)} ${v.entry.listed.currency}` : ""].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="num">
                       {v.entry.source === "trade" ? v.entry.stackSize : (
-                        <input type="number" min={1} value={v.entry.stackSize} onChange={(e) => update((l) => l.map((x) => (x.id === v.entry.id ? { ...x, stackSize: Math.max(1, Number(e.target.value) || 1) } : x)))} />
+                        <input className="st-qty" type="number" min={1} value={v.entry.stackSize} onChange={(e) => update((l) => l.map((x) => (x.id === v.entry.id ? { ...x, stackSize: Math.max(1, Number(e.target.value) || 1) } : x)))} />
                       )}
-                    </td>
-                    <td className="muted">{v.entry.tab ?? ""}</td>
-                    <td className="muted small">{SOURCE_LABEL[v.entry.source]}</td>
-                    <td>{v.value !== undefined && cur ? <Price value={v.value / v.entry.stackSize} primary={primary} rates={rates} /> : ""}</td>
-                    <td>
+                    </span>
+                    <span className="num muted">{v.value !== undefined && cur ? <Price value={v.value / v.entry.stackSize} primary={primary} rates={rates} /> : ""}</span>
+                    <span className="num">
                       {v.value !== undefined && cur ? <Price value={v.value} primary={primary} rates={rates} /> : <span className="muted small" title="Rares are priced by their mods; list it on the trade site and its asking price is used">no price</span>}
-                      {v.basis === "listing" && <span className="muted small" title="Valued at your asking price"> (asking)</span>}
-                    </td>
-                    <td className="muted">{v.entry.listed ? `${formatPrice(v.entry.listed.amount)} ${v.entry.listed.currency}` : ""}</td>
-                    <td><button className="st-x" onClick={() => update((l) => l.filter((x) => x.id !== v.entry.id))} title="Remove">✕</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                    <button className="st-x" onClick={() => update((l) => l.filter((x) => x.id !== v.entry.id))} title="Remove">✕</button>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
 
         <aside className="st-side">
-          <StashScan overviews={data} names={names} onAdd={(tab, got) => update((l) => [...l.filter((x) => !(x.source === "screen" && x.tab === tab)), ...got])} />
-          <TradeSync league={league} onEntries={(got) => update((l) => [...l.filter((x) => x.source !== "trade"), ...got])} />
-          <div className="st-card">
-            <h4>Type in currency</h4>
-            <div className="toolbar">
-              <input list="st-names" placeholder="e.g. 12 divine, 40 chaos" value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addQuick()} />
-              <button onClick={addQuick} disabled={!guess}>Add</button>
+          <div className="st-add">
+            <div className="st-add-head">Add items</div>
+            <div className="st-tabsel">
+              {([["scan", "Scan"], ["listed", "Listed"], ["type", "Type"], ["copy", "Copy"]] as const).map(([k, l]) => (
+                <button key={k} className={pane === k ? "on" : ""} onClick={() => setPane(k)}>{l}</button>
+              ))}
             </div>
-            <datalist id="st-names">{names.slice(0, 400).map((n) => <option key={n} value={n} />)}</datalist>
-            {guess && <div className="muted small">Adds {guess.count} × {guess.name}</div>}
-            <div className="muted small">Quickest way to count a currency tab: read the numbers off it and type them in. Same items stack up.</div>
-          </div>
-          <div className="st-card">
-            <h4>Copied items</h4>
-            <div className="toolbar">
-              <button onClick={readClipboard}>Add what I copied</button>
-              {desktop && (
-                <label className="check" title="While this is open, every item you copy with Ctrl+C is added">
-                  <input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> Add every item I copy
-                </label>
-              )}
-            </div>
-            {!desktop && (
-              <textarea className="st-paste" placeholder="…or paste an item here (Ctrl+C on it in game)" value={paste} onChange={(e) => setPaste(e.target.value)} onBlur={() => { if (paste.trim()) { addText(paste); setPaste(""); } }} />
+            {pane === "scan" && <StashScan overviews={data} names={names} onAdd={(tab, got) => update((l) => [...l.filter((x) => !(x.source === "screen" && x.tab === tab)), ...got])} />}
+            {pane === "listed" && <TradeSync league={league} onEntries={(got) => update((l) => [...l.filter((x) => x.source !== "trade"), ...got])} />}
+            {pane === "type" && (
+              <div className="st-pane">
+                <div className="st-inline">
+                  <input list="st-names" placeholder="12 divine, 40 chaos…" value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addQuick()} />
+                  <button className="primary" onClick={addQuick} disabled={!guess}>Add</button>
+                </div>
+                <datalist id="st-names">{names.slice(0, 400).map((n) => <option key={n} value={n} />)}</datalist>
+                <div className="muted small">{guess ? `Adds ${guess.count} × ${guess.name}` : "Same items stack up."}</div>
+              </div>
             )}
-            {desktop && <div className="muted small">The price popup (Ctrl+D) also has an "Add to stash" button.</div>}
-            {note && <div className="muted small">{note}</div>}
+            {pane === "copy" && (
+              <div className="st-pane">
+                <div className="st-inline">
+                  <button className="primary" onClick={readClipboard}>Add what I copied</button>
+                  {desktop && (
+                    <label className="check small" title="While this is open, every item you copy with Ctrl+C is added">
+                      <input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> Auto-add
+                    </label>
+                  )}
+                </div>
+                {!desktop && (
+                  <textarea className="st-paste" placeholder="…or paste an item here (Ctrl+C on it in game)" value={paste} onChange={(e) => setPaste(e.target.value)} onBlur={() => { if (paste.trim()) { addText(paste); setPaste(""); } }} />
+                )}
+                <div className="muted small">{note ?? (desktop ? "The price popup (Ctrl+D) also has an Add to stash button." : "Hover an item in game and press Ctrl+C.")}</div>
+              </div>
+            )}
           </div>
         </aside>
       </div>

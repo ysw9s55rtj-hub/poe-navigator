@@ -221,46 +221,63 @@ export function StashScan({ overviews, names, onAdd }: { overviews: Overview[]; 
     setShot(undefined);
   };
 
+  const toCheck = rows?.filter((r) => r.conf !== "sure" || !r.countRead).length ?? 0;
   return (
-    <div className="st-card">
-      <h4>Scan a stash tab</h4>
-      <div className="toolbar">
-        {desktop && <button className="primary" onClick={scanScreen} disabled={!!progress}>Scan the open tab</button>}
-        <button onClick={() => fileRef.current?.click()} disabled={!!progress}>{desktop ? "From a screenshot" : "Choose a screenshot"}</button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
-      </div>
-      <div className="muted small">
-        {desktop ? "Open a currency, fragment, essence or other special tab in game, then press Scan." : "Or paste a screenshot (Ctrl+V)."} Works with the tabs where every item has its own slot.
-      </div>
-      {progress && <div className="muted small">{progress}</div>}
+    <div className="st-pane">
+      {!rows?.length && (
+        <div
+          className={`ss-drop ${progress ? "busy" : ""}`}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); void fromFile(e.dataTransfer.files?.[0]); }}
+        >
+          {progress ? <span className="ss-spin">{progress}</span> : (
+            <>
+              <div className="st-inline">
+                {desktop && <button className="primary" onClick={scanScreen}>Scan open tab</button>}
+                <button className={desktop ? "" : "primary"} onClick={() => fileRef.current?.click()}>{desktop ? "Screenshot…" : "Choose screenshot"}</button>
+              </div>
+              <span className="muted small">{desktop ? "Open a currency, fragment or other special tab in game first." : "Or drop / paste one here (Ctrl+V)."}</span>
+            </>
+          )}
+        </div>
+      )}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void fromFile(e.target.files?.[0]); e.target.value = ""; }} />
       {error && <div className="st-warn">{error}</div>}
       {rows && rows.length > 0 && (
-        <div className="ss-review">
-          <div className="toolbar">
-            <input placeholder="Tab name, e.g. Currency" value={tab} onChange={(e) => setTab(e.target.value)} />
-            <button className="primary" disabled={!chosen.length} onClick={add}>Add {chosen.length} item{chosen.length === 1 ? "" : "s"}</button>
+        <>
+          <div className="st-inline">
+            <input placeholder="Tab name" value={tab} onChange={(e) => setTab(e.target.value)} />
+            <button className="primary" disabled={!chosen.length} onClick={add}>Add {chosen.length}</button>
+            <button className="st-ghost" onClick={() => { setRows(undefined); setShot(undefined); }} title="Discard this scan">✕</button>
           </div>
-          <div className="muted small">Check the names and counts. Fixes are remembered for next time. Scanning the same tab name again replaces it.</div>
+          <div className="ss-summary">
+            <span><i className="dot sure" />{rows.length - toCheck} look right</span>
+            {toCheck > 0 && <span><i className="dot unsure" />{toCheck} to check</span>}
+            {shot && <a className="muted" href={shot} target="_blank" rel="noreferrer">screenshot</a>}
+          </div>
           <datalist id="ss-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
-          {rows.map((r, i) => (
-            <div key={i} className={`ss-row ${r.conf} ${r.include ? "" : "off"}`}>
-              <input type="checkbox" checked={r.include} onChange={(e) => set(i, { include: e.target.checked })} />
-              <img src={r.thumb} width={40} height={40} alt="" />
-              <div className="ss-main">
-                <input list="ss-names" className={known.has(r.name) ? "" : "unknown"} value={r.name} onChange={(e) => set(i, { name: e.target.value, include: true })} />
-                <div className="ss-alts">
-                  {r.guesses.slice(r.name === r.guesses[0]?.name ? 1 : 0, 3).map((g) => (
-                    <button key={g.name} className="linkish small" onClick={() => set(i, { name: g.name, include: true })}>{g.name}</button>
-                  ))}
+          <div className="ss-review">
+            {rows.map((r, i) => (
+              <div key={i} className={`ss-row ${r.conf} ${r.include ? "" : "off"}`}>
+                <input type="checkbox" checked={r.include} onChange={(e) => set(i, { include: e.target.checked })} />
+                <img src={r.thumb} alt="" />
+                <div className="ss-main">
+                  <input list="ss-names" className={known.has(r.name) ? "" : "unknown"} value={r.name} onChange={(e) => set(i, { name: e.target.value, include: true })} />
+                  {r.conf !== "sure" && (
+                    <div className="ss-alts">
+                      {r.guesses.filter((g) => g.name !== r.name).slice(0, 2).map((g) => (
+                        <button key={g.name} onClick={() => set(i, { name: g.name, include: true })}>{g.name}</button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+                <input type="number" min={1} className={r.countRead ? "" : "unread"} title={r.countRead ? "Read from the slot" : "Couldn't read the number: check it"} value={r.count} onChange={(e) => set(i, { count: Math.max(1, Number(e.target.value) || 1), countRead: true })} />
               </div>
-              <input type="number" min={1} className={r.countRead ? "" : "unread"} title={r.countRead ? "Read from the slot" : "Couldn't read the number: check it"} value={r.count} onChange={(e) => set(i, { count: Math.max(1, Number(e.target.value) || 1), countRead: true })} />
-            </div>
-          ))}
-          {shot && <img className="ss-shot" src={shot} alt="The screenshot that was read" />}
-        </div>
+            ))}
+          </div>
+          <div className="muted small">Fixed names are remembered. Re-scanning a tab name replaces it.</div>
+        </>
       )}
     </div>
   );
 }
-
