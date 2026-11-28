@@ -12,15 +12,17 @@ import { LootFilterPage } from "../pages/LootFilter";
 import { HeatmapPage } from "../pages/Heatmap";
 import { FlippingPage } from "../pages/Flipping";
 import { PriceCheckPage } from "../pages/PriceCheck";
+import { CraftPage } from "../pages/Craft";
 import { desktop, type DesktopSettings, type Hotkeys } from "../desktop";
 
 type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
-type ToolId = "economy" | "invest" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
+type ToolId = "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
 
 interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
 const TOOLS: Tool[] = [
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
+  { id: "craft", label: "Craft", hint: "Crafting bench and cost simulator", render: () => <CraftPage /> },
   { id: "regex", label: "Regex", hint: "Waystone, tablet, relic and vendor searches", hotkey: "regex", render: () => <RegexPage /> },
   { id: "loot-filter", label: "Loot filter", hint: "Scan loot, restyle or hide items, price tiers", hotkey: "lootFilter", render: () => <LootFilterPage /> },
   { id: "heatmap", label: "Heatmap", hint: "Where the market is moving", render: () => <HeatmapPage /> },
