@@ -1,6 +1,6 @@
 # POE Navigator
 
-A Path of Exile 2 companion toolkit: live economy prices, a market heatmap, trade-opportunity finder and stash-search regex builders. Planned next: price checking, crafting, planners, loot filters and a Windows overlay app. See `PLAN.md`.
+A Path of Exile 2 companion toolkit: live economy prices, a market heatmap, trade-opportunity finder, stash-search regex builders, a pasted-item price checker and a loot filter editor with price-based auto tiers. Planned next: price checking, crafting, planners, loot filters and a Windows overlay app. See `PLAN.md`.
 
 POE Navigator is a fan project and is not affiliated with or endorsed by Grinding Gear Games.
 
@@ -8,7 +8,7 @@ POE Navigator is a fan project and is not affiliated with or endorsed by Grindin
 
 | Path | What |
 | --- | --- |
-| `packages/core` | Shared, framework-free logic: poe.ninja normalisation, flipping and market signals, treemap layout, regex builder, mod lists. Unit tested. |
+| `packages/core` | Shared, framework-free logic: poe.ninja normalisation, flipping and market signals, treemap layout, regex builder, mod lists, item-text parser, price matching, loot filter parse/serialise/auto-tiers. Unit tested. |
 | `apps/server` | Small Hono server. Proxies and caches poe.ninja (it sends no CORS headers) and serves the built web app. |
 | `apps/web` | React + Vite front end. |
 

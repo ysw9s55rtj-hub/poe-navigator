@@ -7,6 +7,8 @@ import { EconomyPage } from "./pages/Economy";
 import { HeatmapPage } from "./pages/Heatmap";
 import { FlippingPage } from "./pages/Flipping";
 import { RegexPage } from "./pages/Regex";
+import { PriceCheckPage } from "./pages/PriceCheck";
+import { LootFilterPage } from "./pages/LootFilter";
 import "./styles.css";
 
 function App() {
@@ -20,6 +22,8 @@ function App() {
             <Route path="heatmap" element={<HeatmapPage />} />
             <Route path="flipping" element={<FlippingPage />} />
             <Route path="regex" element={<RegexPage />} />
+            <Route path="price-check" element={<PriceCheckPage />} />
+            <Route path="loot-filter" element={<LootFilterPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

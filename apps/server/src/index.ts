@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative } from "node:path";
 import {
+  type CategoryDef,
   CATEGORIES,
   LEAGUES_URL,
   categoryById,
@@ -67,20 +68,35 @@ app.get("/api/leagues", async (c) => {
 
 app.get("/api/categories", (c) => c.json(CATEGORIES));
 
+function overview(league: string, cat: CategoryDef) {
+  return cached(`ov:${league}:${cat.id}`, async () => {
+    const raw = await getJson(ninjaUrl(cat, league));
+    return cat.source === "exchange" ? normalizeExchange(raw, league, cat.id) : normalizeStash(raw, league, cat.id);
+  });
+}
+
 app.get("/api/economy/:league/:category", async (c) => {
   const league = c.req.param("league");
   const cat = categoryById(c.req.param("category"));
   if (!cat) return c.json({ error: "unknown category" }, 404);
   try {
-    const ov = await cached(`ov:${league}:${cat.id}`, async () => {
-      const raw = await getJson(ninjaUrl(cat, league));
-      return cat.source === "exchange" ? normalizeExchange(raw, league, cat.id) : normalizeStash(raw, league, cat.id);
-    });
+    const ov = await overview(league, cat);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(ov);
   } catch (e) {
     return c.json({ error: String(e) }, 502);
   }
+});
+
+// Every category for a league, for price checking and loot-filter tiers.
+// Categories that fail upstream are skipped rather than failing the whole request.
+app.get("/api/economy/:league", async (c) => {
+  const league = c.req.param("league");
+  const results = await Promise.allSettled(CATEGORIES.map((cat) => overview(league, cat)));
+  const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  if (!ok.length) return c.json({ error: "couldn't load prices from poe.ninja" }, 502);
+  c.header("Cache-Control", "public, max-age=300");
+  return c.json(ok);
 });
 
 // Production: serve the built web app if present.
