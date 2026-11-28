@@ -3,9 +3,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  BONES, Crafter, OMENS, actionCurrency, actionLabel, actionOdds, formatPrice, goalHits, goalMet, hasTarget, modTable, modText, parseCraftItem,
+  BONES, Crafter, OMENS, actionCurrency, actionLabel, actionOdds, formatPrice, goalHits, goalMet, hasTarget, modTable, modText, parseCraftItem, solveGoal,
   seededRng, simulate, toggleFracture, withMod, withoutMod,
-  type Action, type ActionKind, type ActionOdds, type CraftData, type CraftItem, type CurrencyTier, type ModGroupRow, type Recipe, type RecipeStep, type SimSummary, type Target,
+  type Action, type ActionKind, type ActionOdds, type CraftData, type CraftItem, type CurrencyTier, type ModGroupRow, type Recipe, type RecipeStep, type SimSummary, type SolveResult, type Target,
 } from "@poe-nav/core";
 import { useAllPrices } from "../hooks";
 import { desktop } from "../desktop";
@@ -252,6 +252,14 @@ function Bench({ c }: { c: Crafter }) {
     }, 120);
     return () => clearTimeout(t);
   }, [c, item, goal, essences, prices]);
+  // exact best route from here (state model, see craftsolve.ts)
+  const [route, setRoute] = useState<SolveResult | null>();
+  useEffect(() => {
+    if (!targets.length || targets.length > 6 || goalMet(c, item, goal)) { setRoute(undefined); return; }
+    setRoute(null);
+    const t = setTimeout(() => setRoute(solveGoal(c, item, targets, { need: need || undefined, prices, baseCost }) ?? undefined), 150);
+    return () => clearTimeout(t);
+  }, [c, item, targets, need, prices, baseCost]);
   const plainOdds = (k: ActionKind, tr: CurrencyTier) => odds?.find((o) => o.action.kind === k && (o.action.tier ?? "") === tr && !o.action.omens);
 
   const recipe = (): Recipe => ({ base, ilvl, targets, need: need || undefined, steps, baseCost });
@@ -471,6 +479,42 @@ function Bench({ c }: { c: Crafter }) {
               </div>
             )}
             {targets.length > 0 && goalMet(c, item, goal) && <div className="cr-done">✓ The item has what you asked for.</div>}
+            {targets.length > 0 && !goalMet(c, item, goal) && (
+              <div className="cr-route">
+                <div className="cr-route-head">
+                  <span>Best route</span>
+                  <label className="cr-lab" title="What a fresh base costs you">base <input type="number" step="0.01" min={0} value={baseCost} onChange={(e) => setBaseCost(+e.target.value)} /> div</label>
+                </div>
+                {route === null && <div className="muted small">Working it out…</div>}
+                {route && Number.isFinite(route.fromHere) && (
+                  <>
+                    <div className="cr-route-stats">
+                      <div><b>{formatPrice(route.fromHere)}</b><span>div expected from here</span></div>
+                      <div><b>{formatPrice(route.fromFresh)}</b><span>div from a new base</span></div>
+                      {route.costs.length > 0 && <div><b>{formatPrice(route.costs[Math.floor(route.costs.length * 0.9)])}</b><span>div if unlucky (1 in 10)</span></div>}
+                    </div>
+                    {route.next && (
+                      <button className="cr-route-next" onClick={() => route.next!.reset ? reset() : run(route.next!)}>
+                        Next: <b>{route.next.reset ? "start over on a new base" : actionLabel(route.next)}</b> <span className="muted">click to do it</span>
+                      </button>
+                    )}
+                    {route.path.length > 1 && (
+                      <div className="cr-route-path">
+                        <span className="muted small">The plan when rolls go your way (it re-plans after every step):</span>
+                        <ol>{route.path.map((p, i) => <li key={i}>{p.label}</li>)}</ol>
+                      </div>
+                    )}
+                    <div className="cr-used">
+                      {Object.entries(route.avgUsed).sort((a, b) => b[1] * (prices[b[0]] ?? baseCost) - a[1] * (prices[a[0]] ?? baseCost)).slice(0, 8).map(([k, n]) => (
+                        <div key={k}><span>{k}</span><span>{n.toFixed(n < 10 ? 1 : 0)}×</span><span>{k === "New base" ? `${formatPrice(n * baseCost)} div` : prices[k] !== undefined ? `${formatPrice(prices[k] * n)} div` : ""}</span></div>
+                      ))}
+                    </div>
+                    <div className="muted small">Exact maths over the item's possible states, re-planned after every step: it picks whatever is cheapest on average from where you are, including starting over. Leaves out essences, desecration and fracturing (use Simulate for those).{route.unpriced.length ? ` No price for ${route.unpriced.slice(0, 4).join(", ")}, so they're not used.` : ""}</div>
+                  </>
+                )}
+                {route && !Number.isFinite(route.fromHere) && <div className="muted small">No route with priced currency reaches this from here. Try a lower tier, another base or a higher item level.</div>}
+              </div>
+            )}
             {odds && (
               <div className="cr-oddtable">
                 <div className="cr-odd head"><span>From this item, one use of</span><span>Done</span><span>Closer</span><span>Loses</span><span>Avg cost</span></div>
