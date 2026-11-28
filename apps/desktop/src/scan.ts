@@ -3,12 +3,12 @@
 // makes the game show every label on the ground.
 
 import { execFile } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SCRIPT = String.raw`
-param([string]$Out, [int]$HoldAlt = 0)
+param([string]$Out, [int]$HoldAlt = 0, [int]$Words = 0)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -52,15 +52,22 @@ $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) { throw 'Windows text recognition is not available for your display language' }
 $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
 $stream.Dispose()
-foreach ($line in $result.Lines) { Write-Output ('line:' + $line.Text) }
+foreach ($line in $result.Lines) {
+  Write-Output ('line:' + $line.Text)
+  if ($Words) { foreach ($w in $line.Words) { $r = $w.BoundingRect; Write-Output ('word:' + [int]$r.X + ',' + [int]$r.Y + ',' + [int]$r.Width + ',' + [int]$r.Height + ':' + $w.Text) } }
+}
 `;
 
 export interface ScanResult {
   lines: string[];
+  /** with words: every recognised word and where it is on the screen (pixels) */
+  words?: { text: string; x: number; y: number; w: number; h: number }[];
+  /** with words: the screenshot itself, as a PNG data URL */
+  image?: string;
   error?: string;
 }
 
-export function scanScreen(holdAlt: boolean): Promise<ScanResult> {
+export function scanScreen(holdAlt: boolean, withWords = false): Promise<ScanResult> {
   if (process.platform !== "win32") return Promise.resolve({ lines: [], error: "Scanning works on Windows only." });
   const dir = mkdtempSync(join(tmpdir(), "poenav-scan-"));
   const script = join(dir, "scan.ps1");
@@ -68,16 +75,30 @@ export function scanScreen(holdAlt: boolean): Promise<ScanResult> {
   return new Promise((resolve) => {
     execFile(
       "powershell.exe",
-      ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Out", join(dir, "screen.png"), "-HoldAlt", holdAlt ? "1" : "0"],
-      { windowsHide: true, timeout: 20_000, maxBuffer: 4 * 1024 * 1024 },
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Out", join(dir, "screen.png"), "-HoldAlt", holdAlt ? "1" : "0", "-Words", withWords ? "1" : "0"],
+      { windowsHide: true, timeout: 20_000, maxBuffer: 16 * 1024 * 1024 },
       (err, stdout, stderr) => {
+        let image: string | undefined;
+        if (withWords) {
+          try {
+            image = "data:image/png;base64," + readFileSync(join(dir, "screen.png")).toString("base64");
+          } catch {
+            /* no screenshot */
+          }
+        }
         rmSync(dir, { recursive: true, force: true });
+        const words = withWords
+          ? stdout.split(/\r?\n/).flatMap((l) => {
+              const m = /^word:(\d+),(\d+),(\d+),(\d+):(.*)$/.exec(l.trim());
+              return m ? [{ x: +m[1], y: +m[2], w: +m[3], h: +m[4], text: m[5] }] : [];
+            })
+          : undefined;
         const lines = stdout
           .split(/\r?\n/)
           .filter((l) => l.startsWith("line:"))
           .map((l) => l.slice(5).trim())
           .filter(Boolean);
-        resolve({ lines, error: err ? (stderr.trim().split(/\r?\n/)[0] || err.message) : undefined });
+        resolve({ lines, words, image, error: err ? (stderr.trim().split(/\r?\n/)[0] || err.message) : undefined });
       },
     );
   });

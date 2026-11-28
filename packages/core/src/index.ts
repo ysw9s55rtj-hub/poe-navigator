@@ -12,3 +12,4 @@ export * from "./filtermatch.ts";
 export * from "./crafting.ts";
 export * from "./campaign.ts";
 export * from "./stash.ts";
+export * from "./stashscan.ts";

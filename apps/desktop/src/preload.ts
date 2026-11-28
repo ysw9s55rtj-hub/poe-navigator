@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld("poenav", {
   listFilters: () => ipcRenderer.invoke("filter:list"),
   readFilter: (name: string) => ipcRenderer.invoke("filter:read", name),
   openFilterDir: () => ipcRenderer.invoke("filter:open-dir"),
+  scanStash: () => ipcRenderer.invoke("stash:scan"),
   scanLoot: (holdAlt: boolean) => ipcRenderer.invoke("loot:scan", holdAlt),
   gameArea: () => ipcRenderer.invoke("game:area"),
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),

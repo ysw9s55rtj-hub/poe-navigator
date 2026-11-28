@@ -518,3 +518,18 @@ html.hud-mode, html.hud-mode body { background: transparent; overflow: hidden; }
 .ov-field { display: flex; flex-direction: column; gap: 4px; }
 .ov-field input { width: 100%; }
 @media (max-width: 1000px) { .st { grid-template-columns: 1fr; } .st-side { position: static; } }
+.ss-review { display: flex; flex-direction: column; gap: 6px; max-height: 72vh; overflow-y: auto; padding-right: 4px; }
+.ss-row { display: grid; grid-template-columns: auto 40px 1fr 64px; gap: 6px; align-items: center; padding: 3px; border-radius: 6px; border-left: 3px solid transparent; }
+.ss-row.sure { border-left-color: var(--up); }
+.ss-row.likely { border-left-color: var(--accent); }
+.ss-row.unsure { border-left-color: var(--down); }
+.ss-row.off { opacity: 0.5; }
+.ss-row img { border-radius: 4px; }
+.ss-main { display: flex; flex-direction: column; min-width: 0; }
+.ss-main input { width: 100%; padding: 3px 6px; font-size: 13px; }
+.ss-main input.unknown { border-color: var(--down); }
+.ss-alts { display: flex; flex-wrap: wrap; gap: 0 4px; }
+.ss-alts .linkish { flex: none; font-size: 11px !important; color: var(--muted); }
+.ss-row input[type="number"] { width: 64px; padding: 3px 6px; }
+.ss-row input.unread { border-color: var(--accent); }
+.ss-shot { width: 100%; border-radius: 6px; margin-top: 4px; opacity: 0.85; }

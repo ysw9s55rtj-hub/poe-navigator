@@ -67,6 +67,28 @@ app.get("/api/leagues", async (c) => {
   }
 });
 
+// item pictures from GGG's CDN, served same-origin so the stash reader can read their pixels
+const icons = new Map<string, { at: number; body: ArrayBuffer; type: string }>();
+app.get("/api/icon", async (c) => {
+  const u = c.req.query("u") ?? "";
+  let url: URL;
+  try {
+    url = new URL(u);
+  } catch {
+    return c.json({ error: "bad url" }, 400);
+  }
+  if (url.protocol !== "https:" || url.hostname !== "web.poecdn.com") return c.json({ error: "only web.poecdn.com pictures" }, 400);
+  let hit = icons.get(url.href);
+  if (!hit) {
+    const res = await fetch(url.href, { headers: { "User-Agent": USER_AGENT } });
+    if (!res.ok) return c.json({ error: `upstream ${res.status}` }, 502);
+    hit = { at: Date.now(), body: await res.arrayBuffer(), type: res.headers.get("content-type") ?? "image/png" };
+    if (icons.size > 2000) icons.clear();
+    icons.set(url.href, hit);
+  }
+  return c.body(hit.body, 200, { "Content-Type": hit.type, "Cache-Control": "public, max-age=604800" });
+});
+
 app.get("/api/categories", (c) => c.json(CATEGORIES));
 
 function overview(league: string, cat: CategoryDef) {

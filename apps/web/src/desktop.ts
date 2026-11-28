@@ -58,6 +58,8 @@ export interface DesktopBridge {
   moveHud(dx: number, dy: number, done?: boolean): Promise<void>;
   /** open the full campaign guide in the overlay */
   expandHud(): Promise<void>;
+  /** screenshot of the open stash tab plus the words on it */
+  scanStash(): Promise<{ lines: string[]; words?: { text: string; x: number; y: number; w: number; h: number }[]; image?: string; error?: string }>;
   tradeStatus(): Promise<{ signedIn: boolean; account: string; contact: string }>;
   tradeSignIn(): Promise<{ signedIn: boolean }>;
   tradeSignOut(): Promise<{ signedIn: boolean }>;

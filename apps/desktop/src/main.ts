@@ -316,6 +316,21 @@ function readTail(path: string, bytes = 512 * 1024): string {
   return buf.toString("utf8");
 }
 
+/** Screenshot of the open stash tab, with the words Windows reads on it (for stack counts). */
+async function scanStash() {
+  if (!overlay) return { lines: [], error: "Overlay is not ready" };
+  scanning = true;
+  try {
+    overlay.hide();
+    await sleep(180);
+    return await scanScreen(false, true);
+  } finally {
+    overlay.show();
+    overlay.focus();
+    scanning = false;
+  }
+}
+
 async function scanLoot(holdAlt: boolean) {
   if (!overlay) return { lines: [], error: "Overlay is not ready" };
   scanning = true;
@@ -415,6 +430,7 @@ ipcMain.handle("filter:open-dir", () => {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });
+ipcMain.handle("stash:scan", () => scanStash());
 ipcMain.handle("loot:scan", (_e, holdAlt: boolean) => scanLoot(!!holdAlt));
 ipcMain.handle("game:area", async () => {
   const path = await clientLogPath();

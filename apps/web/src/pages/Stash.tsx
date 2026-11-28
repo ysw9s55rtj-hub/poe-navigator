@@ -8,6 +8,7 @@ import { useAllPrices, useLeague } from "../hooks";
 import { Price, Sparkline, UnitToggle } from "../components/Price";
 import { desktop } from "../desktop";
 import { addCopiedText, loadHistory, recordSnapshot, useStashEntries } from "../stashStore";
+import { StashScan } from "./StashScan";
 
 const SOURCE_LABEL: Record<StashSource, string> = { trade: "Listed", copy: "Copied", manual: "Typed in", screen: "Scanned" };
 
@@ -171,7 +172,7 @@ export function StashPage() {
           <div className="toolbar">
             <input placeholder="Search items or tabs" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="seg">
-              {(["all", "trade", "copy", "manual"] as const).map((s) => (
+              {(["all", "screen", "trade", "copy", "manual"] as const).map((s) => (
                 <button key={s} className={src === s ? "active" : ""} onClick={() => setSrc(s)}>{s === "all" ? "All" : SOURCE_LABEL[s]}</button>
               ))}
             </div>
@@ -182,7 +183,7 @@ export function StashPage() {
           {entries.length === 0 ? (
             <div className="st-empty">
               <h3>Nothing here yet</h3>
-              <p className="muted">Read your listed items, copy items in game with Ctrl+C, or type in currency like <code>12 divine</code> on the right.</p>
+              <p className="muted">Scan a stash tab, read your listed items, copy items in game with Ctrl+C, or type in currency like <code>12 divine</code> on the right.</p>
             </div>
           ) : (
             <table className="st-table">
@@ -218,6 +219,7 @@ export function StashPage() {
         </section>
 
         <aside className="st-side">
+          <StashScan overviews={data} names={names} onAdd={(tab, got) => update((l) => [...l.filter((x) => !(x.source === "screen" && x.tab === tab)), ...got])} />
           <TradeSync league={league} onEntries={(got) => update((l) => [...l.filter((x) => x.source !== "trade"), ...got])} />
           <div className="st-card">
             <h4>Type in currency</h4>
@@ -244,10 +246,6 @@ export function StashPage() {
             )}
             {desktop && <div className="muted small">The price popup (Ctrl+D) also has an "Add to stash" button.</div>}
             {note && <div className="muted small">{note}</div>}
-          </div>
-          <div className="st-card">
-            <h4>Screen reading</h4>
-            <div className="muted small">Reading a currency tab straight off the screen is coming next. It needs a screenshot of a real tab to learn the layout.</div>
           </div>
         </aside>
       </div>
