@@ -10,6 +10,7 @@ export * from "./history.ts";
 export * from "./vendor.ts";
 export * from "./filtermatch.ts";
 export * from "./crafting.ts";
+export * from "./craftplus.ts";
 export * from "./campaign.ts";
 export * from "./stash.ts";
 export * from "./stashscan.ts";
