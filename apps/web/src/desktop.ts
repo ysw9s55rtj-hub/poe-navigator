@@ -9,6 +9,7 @@ export interface Hotkeys {
   regex: string;
   lootFilter: string;
   campaign: string;
+  layoutSnap: string;
   regexSlots: boolean;
 }
 
@@ -58,6 +59,11 @@ export interface DesktopBridge {
   moveHud(dx: number, dy: number, done?: boolean): Promise<void>;
   /** open the full campaign guide in the overlay */
   expandHud(): Promise<void>;
+  snapLayout(zone?: string): Promise<{ zone?: string; shot?: LayoutShot; error?: string }>;
+  listLayouts(zone: string): Promise<LayoutShot[]>;
+  deleteLayout(zone: string, name: string): Promise<void>;
+  addLayout(zone: string, dataUrl: string): Promise<void>;
+  onLayoutChanged(cb: (zone: string) => void): () => void;
   /** screenshot of the open stash tab plus the words on it */
   scanStash(): Promise<{ lines: string[]; words?: { text: string; x: number; y: number; w: number; h: number }[]; image?: string; error?: string }>;
   tradeStatus(): Promise<{ signedIn: boolean; account: string; contact: string }>;
@@ -73,3 +79,10 @@ export interface DesktopBridge {
 }
 
 export const desktop: DesktopBridge | undefined = (globalThis as { poenav?: DesktopBridge }).poenav;
+
+export interface LayoutShot {
+  name: string;
+  /** JPEG data URL */
+  image: string;
+  at: number;
+}
