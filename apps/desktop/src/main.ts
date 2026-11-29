@@ -363,7 +363,8 @@ ipcMain.handle("price:resize", (_e, height: number) => {
 });
 
 let checking = false;
-async function priceCheck() {
+/** Copy the hovered item and show it in the small window: priced, or compared with the active build. */
+async function priceCheck(view: "price" | "compare" = "price") {
   if (checking) return;
   checking = true;
   try {
@@ -380,7 +381,7 @@ async function priceCheck() {
     }
     if (!text) await clipboard.writeText(before);
     lastClipboard = text;
-    await showTip({ view: "price", text: text && parseItemText(text) ? text : "" });
+    await showTip({ view, text: text && parseItemText(text) ? text : "" });
   } finally {
     checking = false;
   }
@@ -441,6 +442,7 @@ function registerHotkeys() {
   bind(h.launcher, () => (overlay?.isVisible() ? hideOverlay() : showOverlay({ view: "launcher" })));
   if (!gameFocused) return;
   bind(h.priceCheck, () => void priceCheck());
+  bind(h.compareItem, () => void priceCheck("compare"));
   bind(h.economy, () => showOverlay({ view: "economy" }));
   bind(h.invest, () => showOverlay({ view: "invest" }));
   bind(h.regex, () => showOverlay({ view: "regex" }));

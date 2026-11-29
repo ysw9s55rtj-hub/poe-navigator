@@ -96,6 +96,9 @@ export function parseItemText(raw: string): ParsedItem | undefined {
         for (const part of body.split(",")) {
           const kv = /^\s*(Level|Str|Dex|Int|Strength|Dexterity|Intelligence)\s*:?\s*(\d+)/i.exec(part);
           if (kv) item.requirements[kv[1]] = kv[2];
+          // PoE2 writes the number first: "Requires: Level 40, 50 Str"
+          const vk = /^\s*(\d+)\s+(Str|Dex|Int|Strength|Dexterity|Intelligence)\b/i.exec(part);
+          if (vk) item.requirements[vk[2]] = vk[1];
         }
       }
       continue;

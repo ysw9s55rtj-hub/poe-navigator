@@ -17,6 +17,8 @@ export interface Hotkeys {
   ritual: string;
   /** save a picture of the map for the zone you're in (campaign layouts) */
   layoutSnap: string;
+  /** copy the hovered item and show what it changes against the active build */
+  compareItem: string;
   /** add a screenshot of the endgame atlas to the atlas map */
   atlasCapture: string;
   /** paste saved regex searches into the game's search box: Shift+1 … Shift+8 */
@@ -50,6 +52,7 @@ export const DEFAULTS: Settings = {
     campaign: "Control+Shift+G",
     ritual: "Control+Shift+R",
     layoutSnap: "Control+Shift+L",
+    compareItem: "Control+Shift+C",
     atlasCapture: "Control+Shift+A",
     regexSlots: true,
   },

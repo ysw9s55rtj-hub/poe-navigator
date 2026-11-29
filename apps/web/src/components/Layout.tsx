@@ -17,6 +17,7 @@ export function Layout() {
           <NavLink to="/flipping">Flipping</NavLink>
           <NavLink to="/invest">Invest</NavLink>
           <NavLink to="/stash">Stash</NavLink>
+          <NavLink to="/build">Build</NavLink>
           <NavLink to="/craft">Craft</NavLink>
           <NavLink to="/campaign">Campaign</NavLink>
           <NavLink to="/atlas">Atlas</NavLink>
@@ -37,7 +38,7 @@ export function Layout() {
         <Outlet />
       </main>
       <footer>
-        <p>Prices from poe.ninja. {DISCLAIMER[0]}</p>
+        <p>Prices from poe.ninja. Build data from Path of Building Community. {DISCLAIMER[0]}</p>
         <p>{DISCLAIMER[1]}</p>
       </footer>
     </div>

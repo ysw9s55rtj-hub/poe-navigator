@@ -12,6 +12,8 @@ export interface Hotkeys {
   /** price everything on screen (Ritual favours, reward windows, vendors) */
   ritual: string;
   layoutSnap: string;
+  /** compare the hovered item with the active build */
+  compareItem: string;
   atlasCapture: string;
   regexSlots: boolean;
 }
