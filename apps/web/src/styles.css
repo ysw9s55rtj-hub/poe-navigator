@@ -696,3 +696,49 @@ html.hud-mode, html.hud-mode body { background: transparent; overflow: hidden; }
 .cg-hud-shots { display: flex; gap: 4px; padding: 2px 10px; }
 .cg-hud-shots img { height: 44px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.12); cursor: zoom-in; }
 .cg-hud-map { width: calc(100% - 16px); margin: 2px 8px; border-radius: 6px; cursor: zoom-out; display: block; }
+
+/* ---- atlas map ---- */
+.atlas-page { grid-template-columns: 260px 1fr; max-width: none; }
+.atlas-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-height: calc(100vh - 90px); overflow: auto; }
+.atlas-search { width: 100%; }
+.atlas-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 12px; padding: 3px 8px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+.chip.on { color: var(--text); border-color: var(--accent); }
+.atlas-kinds { display: flex; flex-direction: column; gap: 2px; }
+.atlas-kind { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+.atlas-kind.on button.link:first-of-type { color: var(--accent); font-weight: 600; }
+.atlas-kind input { flex: 1; font-size: 12px; padding: 1px 4px; }
+button.link { background: none; border: none; padding: 0 2px; color: var(--text); cursor: pointer; text-align: left; }
+.atlas-kind button.link:first-of-type { flex: 1; }
+.atlas-h { margin: 8px 0 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.atlas-list { display: flex; flex-direction: column; }
+.atlas-row { display: flex; align-items: center; gap: 6px; background: none; border: none; border-radius: 4px; padding: 3px 6px; color: var(--text); cursor: pointer; text-align: left; font-size: 13px; }
+.atlas-row:hover, .atlas-row.on { background: var(--panel-2); }
+.atlas-row-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-row-icons { display: flex; }
+.dot.sm { width: 6px; height: 6px; margin-right: 2px; }
+.atlas-main { position: relative; display: flex; flex-direction: column; }
+.atlas-view { position: relative; overflow: hidden; height: calc(100vh - 150px); min-height: 420px; background: #07080b; border: 1px solid var(--line); border-radius: 8px; cursor: grab; user-select: none; touch-action: none; }
+.atlas-view:active { cursor: grabbing; }
+.atlas-img { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; image-rendering: auto; }
+.atlas-mark { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid; background: rgba(0, 0, 0, 0.35); padding: 0; cursor: pointer; }
+.atlas-view .atlas-mark { opacity: 0.85; }
+.atlas-mark.hit { box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.6); opacity: 1; }
+.atlas-mark.on { box-shadow: 0 0 0 3px var(--accent); opacity: 1; z-index: 2; }
+.atlas-icons { position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%); display: flex; white-space: nowrap; }
+.atlas-icons .dot.sm { width: 7px; height: 7px; border: 1px solid #000; margin: 0 1px; }
+.atlas-star { position: absolute; left: 10px; top: -12px; color: var(--accent); font-size: 13px; text-shadow: 0 1px 2px #000; }
+.atlas-name { position: absolute; top: 13px; left: 50%; transform: translateX(-50%); font-size: 11px; white-space: nowrap; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; }
+.atlas-hint { position: absolute; left: 8px; bottom: 6px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.atlas-details { position: absolute; right: 12px; top: 56px; width: 330px; z-index: 5; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 6px; }
+.atlas-details p { margin: 0; }
+.atlas-details-head { display: flex; gap: 6px; align-items: center; }
+.atlas-name-input { flex: 1; font-weight: 600; }
+.atlas-icon-edit { display: flex; flex-wrap: wrap; gap: 6px; }
+.atlas-icon-pick { display: flex; align-items: center; }
+.atlas-icon-pick select, .atlas-icon-pick input { font-size: 12px; }
+.atlas-note { min-height: 70px; resize: vertical; }
+.atlas-shots { display: flex; flex-direction: column; gap: 4px; }
+.atlas-shot { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.overlay-mode .atlas-view { height: 70vh; }
+.atlas-details-head .chip { white-space: nowrap; }

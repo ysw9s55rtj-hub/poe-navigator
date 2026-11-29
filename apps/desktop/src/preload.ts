@@ -40,6 +40,11 @@ contextBridge.exposeInMainWorld("poenav", {
     ipcRenderer.on("layout:changed", fn);
     return () => ipcRenderer.removeListener("layout:changed", fn);
   },
+  onAtlasCaptured: (cb: (c: unknown) => void) => {
+    const fn = (_e: unknown, c: unknown) => cb(c);
+    ipcRenderer.on("atlas:captured", fn);
+    return () => ipcRenderer.removeListener("atlas:captured", fn);
+  },
   tradeStatus: () => ipcRenderer.invoke("trade:status"),
   tradeSignIn: () => ipcRenderer.invoke("trade:signin"),
   tradeSignOut: () => ipcRenderer.invoke("trade:signout"),

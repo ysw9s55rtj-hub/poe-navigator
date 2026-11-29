@@ -15,15 +15,18 @@ import { PriceCheckPage } from "../pages/PriceCheck";
 import { CraftPage } from "../pages/Craft";
 import { CampaignPage } from "../pages/Campaign";
 import { StashPage } from "../pages/Stash";
+import { AtlasPage } from "../pages/Atlas";
+import { addShot } from "../atlas/store";
 import { addCopiedText } from "../stashStore";
 import { desktop, type DesktopSettings, type Hotkeys, type UpdateStatus } from "../desktop";
 
 type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
-type ToolId = "campaign" | "stash" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
+type ToolId = "campaign" | "atlas" | "stash" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
 
 interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
 const TOOLS: Tool[] = [
   { id: "campaign", label: "Campaign guide", hint: "Route for every act; Ctrl+Shift+G for the small in-game version", render: () => <CampaignPage inOverlay /> },
+  { id: "atlas", label: "Atlas map", hint: "Stitched atlas with every node, icon, note and bookmark; Ctrl+Shift+A adds a shot", render: () => <AtlasPage /> },
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
   { id: "stash", label: "Stash value", hint: "Listed items, copied items and currency, priced live", render: () => <StashPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
@@ -168,7 +171,7 @@ function SettingsView() {
   if (!s) return <div className="ov-panel-body pad muted">Loading…</div>;
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
-    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"], ["layoutSnap", "Save the map for this zone (campaign layouts)"],
+    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"], ["layoutSnap", "Save the map for this zone (campaign layouts)"], ["atlasCapture", "Add a screenshot of the atlas (hover a node to read its name too)"],
   ];
   return (
     <div className="ov-settings">
@@ -250,7 +253,12 @@ function OverlayMain({ params }: { params: URLSearchParams }) {
     if (!desktop) return;
     const off1 = desktop.onShow((r) => { setView(r.view as View); setText(r.text ?? ""); setCursor(r.cursor); });
     const off2 = desktop.onHide(() => setView(undefined));
-    return () => { off1(); off2(); };
+    // atlas shots taken with the hotkey are stored from here, where the atlas data lives
+    const off3 = desktop.onAtlasCaptured(async (c) => {
+      const blob = await (await fetch(c.image)).blob();
+      await addShot(blob, { lines: c.lines, words: c.words, cursor: c.cursor });
+    });
+    return () => { off1(); off2(); off3(); };
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();

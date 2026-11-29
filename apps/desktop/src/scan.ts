@@ -61,7 +61,7 @@ foreach ($line in $result.Lines) {
 export interface ScanResult {
   lines: string[];
   /** with words: every recognised word and where it is on the screen (pixels) */
-  words?: { text: string; x: number; y: number; w: number; h: number }[];
+  words?: { text: string; x: number; y: number; w: number; h: number; line: number }[];
   /** with words: the screenshot itself, as a PNG data URL */
   image?: string;
   error?: string;
@@ -87,10 +87,13 @@ export function scanScreen(holdAlt: boolean, withWords = false): Promise<ScanRes
           }
         }
         rmSync(dir, { recursive: true, force: true });
+        // words follow the line they belong to; remember which (counting non-empty lines)
+        let line = -1;
         const words = withWords
           ? stdout.split(/\r?\n/).flatMap((l) => {
+              if (l.startsWith("line:") && l.slice(5).trim()) line++;
               const m = /^word:(\d+),(\d+),(\d+),(\d+):(.*)$/.exec(l.trim());
-              return m ? [{ x: +m[1], y: +m[2], w: +m[3], h: +m[4], text: m[5] }] : [];
+              return m ? [{ x: +m[1], y: +m[2], w: +m[3], h: +m[4], text: m[5], line }] : [];
             })
           : undefined;
         const lines = stdout

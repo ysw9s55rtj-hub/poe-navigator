@@ -13,6 +13,7 @@ import { InvestPage } from "./pages/Invest";
 import { CraftPage } from "./pages/Craft";
 import { CampaignPage } from "./pages/Campaign";
 import { StashPage } from "./pages/Stash";
+import { AtlasPage } from "./pages/Atlas";
 import { Overlay } from "./overlay/Overlay";
 import "./styles.css";
 
@@ -34,6 +35,7 @@ function App() {
             <Route path="craft" element={<CraftPage />} />
             <Route path="campaign" element={<CampaignPage />} />
             <Route path="stash" element={<StashPage />} />
+            <Route path="atlas" element={<AtlasPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
