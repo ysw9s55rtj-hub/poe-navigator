@@ -9,7 +9,7 @@ export interface Hotkeys {
   regex: string;
   lootFilter: string;
   campaign: string;
-  /** price every Ritual favour on screen */
+  /** price everything on screen (Ritual favours, reward windows, vendors) */
   ritual: string;
   layoutSnap: string;
   /** compare the hovered item with the active build */

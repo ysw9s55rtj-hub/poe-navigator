@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { parseItemText, priceCheck, priceScreenText, formatPrice } from "@poe-nav/core";
 import { TradeSearch } from "../components/TradeSearch";
+import { DISCLAIMER } from "../disclaimer";
 import { useAllPrices, useLeague } from "../hooks";
 import { AllUnits, Change, Price, Sparkline } from "../components/Price";
 import { EconomyPage } from "../pages/Economy";
@@ -173,25 +174,25 @@ function PricePopup({ text, cursor, inline, refresh }: { text: string; cursor?: 
   );
 }
 
-// ---- the Ritual altar: every favour on screen, priced ----
+// ---- everything on screen, priced: Ritual favours, rune and other reward windows, vendors ----
 function RitualPopup({ lines, error, refresh }: { lines: string[]; error?: string; refresh?: number }) {
   const { data, loading } = useAllPrices(true, refresh);
   const ov = data[0];
   const found = useMemo(() => (data.length ? priceScreenText(lines, data) : []), [lines, data]);
-  const best = found[0]?.item.value ?? 0;
+  const best = Math.max(0, ...found.map((f) => f.item.value * f.qty));
   return (
     <div className="ov-price" style={{ width: 340 }}>
-      <div className="ov-price-name rt-head">Ritual favours <button className="st-ghost" onClick={() => desktop?.hidePrice()} title="Close">✕</button></div>
+      <div className="ov-price-name rt-head">On screen{found.length > 0 && ov && <span className="muted small">worth <Price value={found.reduce((a, f) => a + f.item.value * f.qty, 0)} primary={ov.primary} rates={ov.rates} /> in all</span>}<button className="st-ghost" onClick={() => desktop?.hidePrice()} title="Close">✕</button></div>
       {loading && <div className="muted">Loading prices…</div>}
       {error && <div className="down">{error}</div>}
-      {!loading && !found.length && <div className="muted">No priced items found on screen. Open the Ritual altar's favours (or deferred favours) first.</div>}
+      {!loading && !found.length && <div className="muted">No priced items found on screen. Open the window first: Ritual favours, a reward choice, a vendor or a stash tab.</div>}
       {ov && found.length > 0 && (
         <ul className="rt-list">
-          {found.map((f) => (
-            <li key={f.name} className={f.item.value >= best * 0.5 ? "top" : ""}>
+          {[...found].sort((a, b) => b.item.value * b.qty - a.item.value * a.qty).map((f) => (
+            <li key={f.name} className={f.item.value * f.qty >= best * 0.5 ? "top" : ""}>
               {f.item.icon && <img src={`/api/icon?u=${encodeURIComponent(f.item.icon)}`} alt="" />}
-              <span className="nm">{f.name}{f.count > 1 && <small className="muted"> ×{f.count}</small>}</span>
-              <span className="num"><Price value={f.item.value} primary={ov.primary} rates={ov.rates} /></span>
+              <span className="nm">{f.name}{f.qty > 1 && <small className="muted"> ×{f.qty}</small>}</span>
+              <span className="num" title={f.qty > 1 ? "Price for all of them" : undefined}><Price value={f.item.value * f.qty} primary={ov.primary} rates={ov.rates} /></span>
             </li>
           ))}
         </ul>
@@ -271,7 +272,7 @@ function SettingsView() {
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
     ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"], ["layoutSnap", "Save the map for this zone (campaign layouts)"],
-    ["ritual", "Price the Ritual altar's favours"], ["compareItem", "Compare the hovered item with your build"],
+    ["ritual", "Price everything on screen (Ritual favours, rewards, vendors)"], ["compareItem", "Compare the hovered item with your build"],
   ];
   return (
     <div className="ov-settings">
@@ -307,6 +308,8 @@ function SettingsView() {
         <input defaultValue={s.contact ?? ""} placeholder="Leave empty to send only the project page" onBlur={(e) => e.target.value !== (s.contact ?? "") && save({ ...s, contact: e.target.value.trim() })} />
       </label>
       <div className="muted small">Requests to pathofexile.com (price checks of rares and uniques, and reading your listed items) name this app and link to its project page, as GGG asks of every tool. Anything typed here is added to that. It isn't sent anywhere else.</div>
+      <h3>About</h3>
+      {DISCLAIMER.map((t) => <p key={t} className="muted small">{t}</p>)}
       <h3>Updates</h3>
       <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={(e) => save({ ...s, autoUpdate: e.target.checked })} /> Download new versions automatically and install them when I restart</label>
       <div className="toolbar">
@@ -327,7 +330,7 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
       <ul>
         <li><kbd>{pretty(hotkeys?.launcher)}</kbd> opens the launcher with every tool</li>
         <li><kbd>{pretty(hotkeys?.priceCheck)}</kbd> prices the item under your cursor</li>
-        <li><kbd>{pretty(hotkeys?.ritual)}</kbd> prices every favour at a Ritual altar</li>
+        <li><kbd>{pretty(hotkeys?.ritual)}</kbd> prices everything on screen: Ritual favours, reward choices, vendors</li>
         <li><kbd>{pretty(hotkeys?.compareItem)}</kbd> shows what the item under your cursor changes in your build</li>
         <li><kbd>Shift + 1…8</kbd> pastes your saved regex searches</li>
       </ul>
