@@ -2,9 +2,8 @@
 
 A personal Path of Exile 2 toolkit: live economy prices, a price checker for any item, stash value, a crafting bench with an exact best-route solver, a campaign guide, stash-search regex builders, a loot filter editor and a Windows overlay that brings these into the game.
 
-> **This is a personal project, built for one player's own use.** It isn't a product, isn't offered to other players and has no support. The code is public so the tool can update itself and so its trade-site requests can point somewhere that explains them (see [Trade site use](#trade-site-use)). If you've arrived here from a request in your logs, the next section is for you.
+> **This is a personal project, built for one player's own use.** It isn't a product, isn't offered to other players and has no support. The code is public so the tool can update itself and so its trade-site requests can point somewhere that explains them (see [Trade site use](#trade-site-use)). If you've arrived here from a request in your logs, the next section is for you. See also the [Disclaimer](#disclaimer).
 
-POE Navigator is a fan project and is not affiliated with or endorsed by Grinding Gear Games.
 
 ## Trade site use
 
@@ -48,7 +47,7 @@ Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](ht
 | --- | --- |
 | Ctrl+Shift+Space | Launcher: a searchable list of every tool |
 | Ctrl+D | Copies the item under the cursor and shows its price next to it. Rares, magic items and unpriced items get a trade-site search with their mods to tick. The popup never takes focus, so you can check the next item straight away |
-| Ctrl+Shift+R | Reads the Ritual altar's favours off the screen and lists them by value (press again to close) |
+| Ctrl+Shift+R | Prices everything on screen: reads the item names in Ritual favours, reward choices (rune rewards, for example), vendors or a stash tab, and lists them by value with a total (press again to close) |
 | Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
 | Ctrl+Shift+G | Small in-game campaign guide (press again to hide) |
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
@@ -111,3 +110,9 @@ This tool stands on other people's work, and it wouldn't exist without them:
 - Windows' built-in text recognition (Windows.Media.Ocr) reads item labels, stash counts and Ritual favours.
 
 Thank you all.
+
+## Disclaimer
+
+This is a free, unofficial, fan-made tool maintained by a single person as a hobby. It is not affiliated with, endorsed by, or sponsored by Grinding Gear Games. Path of Exile and Path of Exile 2 are © Grinding Gear Games. All trademarks, product names, screenshots, in-game terminology and game content are the property of their respective owners.
+
+Everything here is shared as-is, without warranty of any kind. Prices, odds and guides may be incomplete, out of date, or simply wrong. No liability is accepted for any in-game decisions made on the basis of this tool. Use your own judgement and check the in-game tooltips and PoE2DB.
