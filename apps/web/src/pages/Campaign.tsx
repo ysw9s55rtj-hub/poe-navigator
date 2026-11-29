@@ -10,13 +10,14 @@ import {
   locateZone,
   rewardSteps,
   tallyRewards,
+  zoneKey,
   zoneLevel,
   type CampaignData,
   type CampaignZone,
   type Seg,
   type ZonePos,
 } from "@poe-nav/core";
-import { desktop } from "../desktop";
+import { desktop, type LayoutShot } from "../desktop";
 
 let dataPromise: Promise<CampaignData> | undefined;
 function useCampaign() {
@@ -52,6 +53,105 @@ function useStored<T>(key: string, initial: T) {
     return () => window.removeEventListener("storage", on);
   }, [key]);
   return [v, setV] as const;
+}
+
+// ---- zone layouts: pictures of your map and your own directions, per zone ----
+
+const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4 };
+const LAYOUT_SITE = (num?: number | string) => {
+  const n = typeof num === "number" ? num : ROMAN[String(num ?? "").toUpperCase()] ?? Number(num);
+  return n >= 1 && n <= 4 ? `https://mobalytics.gg/poe-2/guides/campaign-layout-act-${n}` : undefined;
+};
+const WEB_LAYOUTS = (key: string) => `campaign:layouts:${key}`;
+
+/** Saved map pictures for a zone: on disk in the desktop app, in this browser otherwise. */
+function useLayouts(key: string) {
+  const [shots, setShots] = useState<LayoutShot[]>([]);
+  const load = useCallback(async () => {
+    if (desktop) setShots(await desktop.listLayouts(key));
+    else {
+      try { setShots(JSON.parse(localStorage.getItem(WEB_LAYOUTS(key)) ?? "[]")); } catch { setShots([]); }
+    }
+  }, [key]);
+  useEffect(() => {
+    void load();
+    if (desktop) return desktop.onLayoutChanged((z) => z === key && void load());
+    const on = (e: StorageEvent) => e.key === WEB_LAYOUTS(key) && void load();
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, [key, load]);
+  const remove = async (name: string) => {
+    if (desktop) await desktop.deleteLayout(key, name);
+    else localStorage.setItem(WEB_LAYOUTS(key), JSON.stringify(shots.filter((x) => x.name !== name)));
+    void load();
+  };
+  const addFile = async (f: File) => {
+    const url = await shrink(f);
+    if (desktop) await desktop.addLayout(key, url);
+    else localStorage.setItem(WEB_LAYOUTS(key), JSON.stringify([{ name: `${Date.now()}.jpg`, at: Date.now(), image: url }, ...shots].slice(0, 6)));
+    void load();
+  };
+  const snap = async () => {
+    if (!desktop) return "Saving the map needs the desktop app.";
+    const r = await desktop.snapLayout(key);
+    await load();
+    return r.error;
+  };
+  return { shots, remove, addFile, snap };
+}
+
+/** downscale a picked picture to a small JPEG data URL */
+async function shrink(f: File): Promise<string> {
+  const img = new Image();
+  img.src = URL.createObjectURL(f);
+  await img.decode();
+  const w = Math.min(900, img.naturalWidth);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = Math.round((img.naturalHeight * w) / img.naturalWidth);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.78);
+}
+
+function ZoneLayout({ zone, actNum, notes, setNotes, snapKey }: { zone: CampaignZone; actNum?: number | string; notes: Record<string, string>; setNotes: (n: Record<string, string>) => void; snapKey?: string }) {
+  const key = zoneKey(zone.name);
+  const { shots, remove, addFile, snap } = useLayouts(key);
+  const [big, setBig] = useState<string>();
+  const [msg, setMsg] = useState<string>();
+  const [draft, setDraft] = useState(notes[key] ?? "");
+  useEffect(() => setDraft(notes[key] ?? ""), [notes, key]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const site = LAYOUT_SITE(actNum);
+  return (
+    <div className="cg-layout">
+      <div className="cg-layout-row">
+        <span className="cg-layout-icon" title="Your directions for this zone">🧭</span>
+        <input
+          className="cg-layout-note"
+          placeholder="Your directions, e.g. exit is opposite the waypoint"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => { if ((notes[key] ?? "") !== draft.trim()) setNotes({ ...notes, [key]: draft.trim() }); }}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        />
+        {desktop && <button className="cg-mini" onClick={async () => setMsg(await snap())} title={`With the map (Tab) open in game: saves a picture of it for this zone. Hotkey ${snapKey ?? "Ctrl+Shift+L"}.`}>Save map</button>}
+        <button className="cg-mini" onClick={() => fileRef.current?.click()} title="Add a screenshot of the map for this zone">Add picture</button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFile(f); e.target.value = ""; }} />
+        {site && <a className="cg-mini link" href={site} target="_blank" rel="noreferrer" title="Pictures of every layout variant for this act, on Mobalytics">Layouts ↗</a>}
+      </div>
+      {msg && <div className="muted small">{msg}</div>}
+      {shots.length > 0 && (
+        <div className="cg-shots">
+          {shots.map((x) => (
+            <figure key={x.name} className={big === x.name ? "big" : ""}>
+              <img src={x.image} alt={`Map of ${zone.name}`} onClick={() => setBig(big === x.name ? undefined : x.name)} title="Click to enlarge" />
+              <figcaption>{x.at ? new Date(x.at).toLocaleDateString() : ""}<button onClick={() => void remove(x.name)} title="Delete">✕</button></figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface Prefs {
@@ -95,10 +195,11 @@ const noteShown = (type: string, league: string | undefined, p: Prefs) =>
   league ? p.league : type === "cue" ? p.cues : type === "tip" || type === "change" ? p.tips : true;
 
 function Zone({
-  zone, pos, here, done, toggle, prefs, setZoneDone, refEl, compact,
+  zone, pos, here, done, toggle, prefs, setZoneDone, refEl, compact, layout,
 }: {
   zone: CampaignZone; pos: ZonePos; here: boolean; done: Set<string>; toggle: (id: string) => void; prefs: Prefs;
   setZoneDone: (z: CampaignZone, on: boolean) => void; refEl?: (el: HTMLElement | null) => void; compact?: boolean;
+  layout?: React.ReactNode;
 }) {
   const steps = zone.items.filter(isStep).filter((s) => !(prefs.altRun && s.opt));
   const n = steps.filter((s) => done.has(s.id)).length;
@@ -118,6 +219,7 @@ function Zone({
           </button>
         )}
       </header>
+      {layout}
       {zone.items.map((it, i) => {
         if (it.k === "note") {
           if (!noteShown(it.type, it.league, prefs) || (compact && it.type === "change")) return null;
@@ -270,6 +372,7 @@ export function CampaignPage({ mini, inOverlay }: { mini?: boolean; inOverlay?: 
   const [prefs, setPrefs] = useStored<Prefs>("campaign:prefs", DEFAULT_PREFS);
   const p = { ...DEFAULT_PREFS, ...prefs };
   const [pos, setPos] = useStored<ZonePos>("campaign:pos", { act: 0, zone: 0 });
+  const [notes, setNotes] = useStored<Record<string, string>>("campaign:notes", {});
   const [act, setAct] = useState(pos.act);
   const [run, setRun] = useStored<Run>("campaign:run", { splits: {} });
   const [live, setLive] = useState<Live>({});
@@ -335,9 +438,10 @@ export function CampaignPage({ mini, inOverlay }: { mini?: boolean; inOverlay?: 
   const zoneProps = (z: CampaignZone, ai: number, zi: number) => ({
     zone: z, pos: { act: ai, zone: zi }, here: pos.act === ai && pos.zone === zi, done, toggle, prefs: p, setZoneDone,
     refEl: (el: HTMLElement | null) => { if (el) zoneEls.current.set(`${ai}-${zi}`, el); },
+    layout: /town/i.test((z.tags ?? []).join(" ")) ? undefined : <ZoneLayout zone={z} actNum={data.acts[ai].num} notes={notes} setNotes={setNotes} />,
   });
 
-  if (mini) return <Hud data={data} pos={pos} moveTo={moveTo} done={done} toggle={toggle} prefs={p} live={live} />;
+  if (mini) return <Hud data={data} pos={pos} moveTo={moveTo} done={done} toggle={toggle} prefs={p} live={live} notes={notes} />;
 
   return (
     <div className="page single wide">
@@ -414,9 +518,9 @@ export function CampaignPage({ mini, inOverlay }: { mini?: boolean; inOverlay?: 
 
 const HUD_STEPS = 4;
 
-function Hud({ data, pos, moveTo, done, toggle, prefs, live }: {
+function Hud({ data, pos, moveTo, done, toggle, prefs, live, notes }: {
   data: CampaignData; pos: ZonePos; moveTo: (p: ZonePos, scroll?: boolean) => void; done: Set<string>;
-  toggle: (id: string) => void; prefs: Prefs; live: Live;
+  toggle: (id: string) => void; prefs: Prefs; live: Live; notes: Record<string, string>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -446,6 +550,11 @@ function Hud({ data, pos, moveTo, done, toggle, prefs, live }: {
   const go = (d: number) => moveTo(flat[Math.min(flat.length - 1, Math.max(0, idx + d))], false);
   const zone = data.acts[pos.act]?.zones[pos.zone];
   const next = flat[idx + 1] && data.acts[flat[idx + 1].act].zones[flat[idx + 1].zone];
+  const zkey = zone ? zoneKey(zone.name) : "";
+  const { shots, snap } = useLayouts(zkey);
+  const [big, setBig] = useState<string>();
+  const [snapMsg, setSnapMsg] = useState<string>();
+  useEffect(() => { setBig(undefined); setSnapMsg(undefined); }, [zkey]);
   if (!zone) return null;
   const steps = zone.items.filter(isStep).filter((s) => !(prefs.altRun && s.opt));
   const left = steps.filter((s) => !done.has(s.id));
@@ -461,10 +570,22 @@ function Hud({ data, pos, moveTo, done, toggle, prefs, live }: {
         <span className="spacer" />
         <button onClick={() => go(-1)} title="Previous zone">‹</button>
         <button onClick={() => go(1)} title="Next zone">›</button>
+        {desktop && <button onClick={async () => setSnapMsg(await snap())} title="With the map (Tab) open: save a picture of it for this zone (Ctrl+Shift+L)">📷</button>}
         {desktop && <button onClick={() => void desktop!.expandHud()} title="Open the full guide">⤢</button>}
         {desktop && <button onClick={() => void desktop!.toggleHud(false)} title="Close (Ctrl+Shift+G)">✕</button>}
       </div>
       {adv && adv.kind !== "ok" && <div className={`cg-hud-adv ${adv.kind}`}>{adv.kind === "over" ? `Over-levelled by ${live.character!.level - area!}` : `Under-levelled by ${area! - live.character!.level}`}</div>}
+      {notes[zkey] && <div className="cg-hud-dir">🧭 {notes[zkey]}</div>}
+      {shots.length > 0 && (
+        big ? (
+          <img className="cg-hud-map" src={shots.find((x) => x.name === big)?.image} alt="Saved map" onClick={() => setBig(undefined)} title="Click to shrink" />
+        ) : (
+          <div className="cg-hud-shots" title="Your saved maps of this zone: click one to enlarge">
+            {shots.slice(0, 4).map((x) => <img key={x.name} src={x.image} alt="" onClick={() => setBig(x.name)} />)}
+          </div>
+        )
+      )}
+      {snapMsg && <div className="cg-hud-more">{snapMsg}</div>}
       {left.slice(0, HUD_STEPS).map((s) => (
         <label key={s.id} className="cg-hud-step">
           <input type="checkbox" checked={false} onChange={() => toggle(s.id)} />
