@@ -16,6 +16,7 @@ export function Layout() {
           <NavLink to="/flipping">Flipping</NavLink>
           <NavLink to="/invest">Invest</NavLink>
           <NavLink to="/stash">Stash</NavLink>
+          <NavLink to="/build">Build</NavLink>
           <NavLink to="/craft">Craft</NavLink>
           <NavLink to="/campaign">Campaign</NavLink>
           <NavLink to="/regex">Regex</NavLink>
@@ -35,7 +36,7 @@ export function Layout() {
         <Outlet />
       </main>
       <footer>
-        Prices from poe.ninja. POE Navigator is a fan project and is not affiliated with Grinding Gear Games.
+        Prices from poe.ninja. Build data from Path of Building Community. POE Navigator is a fan project and is not affiliated with Grinding Gear Games.
       </footer>
     </div>
   );

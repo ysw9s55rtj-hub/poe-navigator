@@ -15,3 +15,6 @@ export * from "./craftsolve.ts";
 export * from "./campaign.ts";
 export * from "./stash.ts";
 export * from "./stashscan.ts";
+export * from "./xml.ts";
+export * from "./pob.ts";
+export * from "./buildswap.ts";

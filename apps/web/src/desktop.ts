@@ -12,6 +12,8 @@ export interface Hotkeys {
   /** price every Ritual favour on screen */
   ritual: string;
   layoutSnap: string;
+  /** compare the hovered item with the active build */
+  compareItem: string;
   regexSlots: boolean;
 }
 

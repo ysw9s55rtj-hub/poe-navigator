@@ -16,15 +16,19 @@ import { PriceCheckPage } from "../pages/PriceCheck";
 import { CraftPage } from "../pages/Craft";
 import { CampaignPage } from "../pages/Campaign";
 import { StashPage } from "../pages/Stash";
+import { BuildPage } from "../pages/Build";
+import { SwapView } from "../components/SwapView";
+import { useBases, useBuilds } from "../buildStore";
 import { addCopiedText } from "../stashStore";
 import { desktop, type DesktopSettings, type Hotkeys, type UpdateStatus } from "../desktop";
 
 type View = "launcher" | "price" | "settings" | "welcome" | ToolId;
-type ToolId = "campaign" | "stash" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
+type ToolId = "build" | "campaign" | "stash" | "economy" | "invest" | "craft" | "regex" | "loot-filter" | "heatmap" | "flipping" | "price-check";
 
 interface Tool { id: ToolId; label: string; hint: string; hotkey?: keyof Hotkeys; render: () => ReactNode }
 const TOOLS: Tool[] = [
   { id: "campaign", label: "Campaign guide", hint: "Route for every act; Ctrl+Shift+G for the small in-game version", render: () => <CampaignPage inOverlay /> },
+  { id: "build", label: "Build planner", hint: "Your Path of Building builds; Ctrl+Shift+C over an item shows what it changes", render: () => <BuildPage /> },
   { id: "economy", label: "Economy", hint: "Prices for every category, searchable", hotkey: "economy", render: () => <EconomyPage /> },
   { id: "stash", label: "Stash value", hint: "Listed items, copied items and currency, priced live", render: () => <StashPage /> },
   { id: "invest", label: "Invest", hint: "Screener, hold list, profit calculator", hotkey: "invest", render: () => <InvestPage /> },
@@ -222,6 +226,28 @@ function PriceTip() {
     <div className="tip-root" ref={box}>
       {req?.view === "price" && <PricePopup key={req.n} text={req.text ?? ""} inline refresh={refresh} />}
       {req?.view === "ritual" && <RitualPopup key={req.n} lines={req.lines ?? []} error={req.error} refresh={refresh} />}
+      {req?.view === "compare" && <CompareTip key={req.n} text={req.text ?? ""} />}
+    </div>
+  );
+}
+
+/** Ctrl+Shift+C: what the hovered item changes against the active build. */
+function CompareTip({ text }: { text: string }) {
+  const { current } = useBuilds();
+  const bases = useBases();
+  return (
+    <div className="tip-swap">
+      <button className="tip-close linkish" onClick={() => desktop?.hidePrice()} title="Close">✕</button>
+      {!current ? (
+        <div className="muted">Import a Path of Building build first: open the launcher, then Build planner.</div>
+      ) : !text ? (
+        <div className="muted">Nothing was copied. Point at an item in game and press the key again.</div>
+      ) : (
+        <>
+          <div className="muted small">Against {current.name}</div>
+          {bases ? <SwapView build={current.build} text={text} bases={bases} compact /> : <div className="muted">Loading…</div>}
+        </>
+      )}
     </div>
   );
 }
@@ -245,7 +271,7 @@ function SettingsView() {
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
     ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"], ["layoutSnap", "Save the map for this zone (campaign layouts)"],
-    ["ritual", "Price the Ritual altar's favours"],
+    ["ritual", "Price the Ritual altar's favours"], ["compareItem", "Compare the hovered item with your build"],
   ];
   return (
     <div className="ov-settings">
@@ -302,6 +328,7 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
         <li><kbd>{pretty(hotkeys?.launcher)}</kbd> opens the launcher with every tool</li>
         <li><kbd>{pretty(hotkeys?.priceCheck)}</kbd> prices the item under your cursor</li>
         <li><kbd>{pretty(hotkeys?.ritual)}</kbd> prices every favour at a Ritual altar</li>
+        <li><kbd>{pretty(hotkeys?.compareItem)}</kbd> shows what the item under your cursor changes in your build</li>
         <li><kbd>Shift + 1…8</kbd> pastes your saved regex searches</li>
       </ul>
       <p className="muted small">Run Path of Exile 2 in windowed fullscreen so overlays can show on top of it.</p>

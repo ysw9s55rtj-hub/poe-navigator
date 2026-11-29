@@ -18,6 +18,7 @@ import {
   toDivineSeries,
   type PricePoint,
   tradeUserAgent,
+  pobLinkRawUrl,
 } from "@poe-nav/core";
 
 const USER_AGENT = process.env.POE_NAV_USER_AGENT ?? "poe-navigator/0.1";
@@ -107,6 +108,25 @@ app.get("/api/trade-stats", async (c) => {
   }
   c.header("Cache-Control", "public, max-age=3600");
   return c.json(tradeStats.body);
+});
+
+// A shared Path of Building code from a paste site (pobb.in, pastebin). Only those hosts, so this
+// can't be used to fetch anything else. poe.ninja's build endpoints are internal and not read here.
+app.get("/api/pob", async (c) => {
+  const raw = pobLinkRawUrl(c.req.query("url") ?? "");
+  if (!raw) return c.json({ error: "Paste a pobb.in or pastebin.com link, or the code itself." }, 400);
+  try {
+    const code = await cached(`pob:${raw}`, async () => {
+      const res = await fetch(raw, { headers: { "User-Agent": tradeUserAgent(SERVER_VERSION()), Accept: "text/plain" } });
+      if (!res.ok) throw new Error(`the site answered ${res.status}`);
+      const text = (await res.text()).trim();
+      if (text.length > 2_000_000 || !/^[\w=-]+$/.test(text)) throw new Error("that page didn't hold a Path of Building code");
+      return text;
+    }, 60 * 60 * 1000);
+    return c.json({ code });
+  } catch (e) {
+    return c.json({ error: `Couldn't read that link: ${e instanceof Error ? e.message : String(e)}` }, 502);
+  }
 });
 
 app.get("/api/categories", (c) => c.json(CATEGORIES));
