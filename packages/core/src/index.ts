@@ -18,3 +18,8 @@ export * from "./stashscan.ts";
 export * from "./xml.ts";
 export * from "./pob.ts";
 export * from "./buildswap.ts";
+export * from "./atlashud.ts";
+export * from "./atlasstitch.ts";
+export * from "./atlasfeat.ts";
+export * from "./atlasdetect.ts";
+export * from "./atlas.ts";
