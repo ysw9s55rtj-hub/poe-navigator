@@ -50,6 +50,7 @@ Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](ht
 | Ctrl+Shift+R | Prices everything on screen: reads the item names in Ritual favours, reward choices (rune rewards, for example), vendors or a stash tab, and lists them by value with a total (press again to close) |
 | Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
 | Ctrl+Shift+G | Small in-game campaign guide (press again to hide) |
+| Ctrl+Shift+A | Adds a screenshot of the atlas to the atlas map. Hover a node first and its tooltip (name, biome, tier) is read too |
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
 | Esc | Closes the overlay |
 
@@ -88,6 +89,17 @@ In the desktop app, Ctrl+Shift+G toggles a small guide (300 px wide) that stays 
 
 The route and notes come from the [PoE2 Guide by domistae](https://github.com/domistae/poe2-leveling) (MIT licence, Copyright (c) 2026 domistae). `node scripts/build-campaign-data.mjs [commit]` turns their act pages into `apps/web/public/data/campaign-poe2.json`; our app draws it with its own UI. Corrections are best sent upstream so everyone benefits.
 
+## Atlas map
+
+The **Atlas** page (also in the overlay's launcher) stitches screenshots of the endgame atlas into one map you can pan and zoom, and marks every node on it:
+
+- **Stitching.** Take shots while moving the view around, each overlapping another by about a third. Zoom doesn't have to match: the atlas is a tilted 3D view, so shots are lined up with a full perspective transform. Corner points with binary descriptors suggest how two shots might line up, small patches of one shot are then found in the other, and RANSAC keeps the transform most patches agree on. Each shot is placed through its strongest link (a maximum spanning tree) and the HUD is left out. A shot that overlaps nothing yet waits until one in between links it up.
+- **Nodes and icons.** Green markers are completed maps, blue ones can be run. Content icons are found by their round metal rim and recognised by colour: Delirium, Corruption and the map boss were confirmed from in-game tooltips; the others are named by how they look ("Blue orb", "Two figures" …) until you rename them. If an icon is recognised wrongly, pick the right kind on that node and similar icons follow.
+- **Tooltips.** With Ctrl+Shift+A in the desktop app, Windows' text recognition reads the tooltip of the node under the mouse, so the node gets its name, biome, waystone tier and content lines, and the tooltip box is left out of the map.
+- **Search and bookmarks.** Search by name, biome, tier (`t15`), status, icon, tag or note. Click a node to name it, bookmark it (★), tag it or write notes; double-click anywhere to drop a pin. The list puts bookmarks and named nodes first.
+
+Shots are kept in the browser's storage (IndexedDB) on this computer, and newer shots update node status. Nodes with no marker colour and no icon (locked, far-away nodes) aren't found yet.
+
 ## Data
 
 - Prices: poe.ninja PoE2 API (`/poe2/api/economy/exchange/...` for exchange items, `/poe2/api/economy/stash/...` for uniques), in Divine Orbs, cached for 10 minutes.
@@ -106,6 +118,7 @@ This tool stands on other people's work, and it wouldn't exist without them:
 - **[RePoE](https://github.com/repoe-fork)** maintainers, for the PoE2 game data exports used for the regex mod lists.
 - **[domistae](https://github.com/domistae/poe2-leveling)**, for the campaign route and notes (MIT, Copyright (c) 2026 domistae).
 - **[Mobalytics](https://mobalytics.gg/poe-2)**, whose campaign layout guides the zone directions link to.
+- **[Grandmask20's the-grand-project](https://github.com/Grandmask20/the-grand-project)**, whose atlas stitcher gave us the idea for the atlas map. Ours is written from scratch in TypeScript; no code was copied.
 - The authors of the community overlays, crafting calculators and atlas tools whose ideas shaped this one. No code was copied from them, but the ideas are theirs, and the PoE community is better for their work.
 - Windows' built-in text recognition (Windows.Media.Ocr) reads item labels, stash counts and Ritual favours.
 

@@ -1,7 +1,7 @@
 // POE Navigator desktop: runs the data server in-process and shows the web UI as an always-on-top
 // overlay over the game, driven by global hotkeys.
 
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, net, screen, shell, Tray } from "electron";
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, net, Notification, screen, shell, Tray } from "electron";
 import { serve } from "@hono/node-server";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -210,6 +210,34 @@ ipcMain.handle("layout:delete", (_e, zone: string, name: string) => {
   deleteLayout(zone, name);
   broadcast("layout:changed", zone);
 });
+
+// ---- atlas map: a screenshot of the atlas plus the words on it (a hovered node's tooltip) ----
+
+let capturing = false;
+async function captureAtlas() {
+  if (!overlay || capturing) return;
+  capturing = true;
+  const hidden = [hud, overlay].filter((w): w is BrowserWindow => !!w && w.isVisible());
+  for (const w of hidden) w.hide();
+  try {
+    await sleep(hidden.length ? 150 : 0);
+    // the screenshot is of the primary screen, in its own pixels
+    const d = screen.getPrimaryDisplay();
+    const c = screen.getCursorScreenPoint();
+    const cursor = { x: (c.x - d.bounds.x) * d.scaleFactor, y: (c.y - d.bounds.y) * d.scaleFactor };
+    const r = await scanScreen(false, true);
+    if (!r.image) {
+      new Notification({ title: "POE Navigator", body: r.error ?? "Couldn't take the screenshot.", silent: true }).show();
+      return;
+    }
+    overlay.webContents.send("atlas:captured", { image: r.image, lines: r.lines, words: r.words ?? [], cursor });
+    const tip = r.lines.findIndex((l) => /^\s*biome\b/i.test(l));
+    new Notification({ title: "Atlas shot added", body: tip > 0 ? `Read the tooltip: ${r.lines[tip - 1]}` : "Open the Atlas map tool to see it.", silent: true }).show();
+  } finally {
+    for (const w of hidden) (w === hud ? w.showInactive() : w.show());
+    capturing = false;
+  }
+}
 
 ipcMain.handle("hud:expand", () => showOverlay({ view: "campaign" }));
 
@@ -420,6 +448,7 @@ function registerHotkeys() {
   bind(h.campaign, () => toggleHud());
   bind(h.ritual, () => void priceRitual());
   bind(h.layoutSnap, () => void snapCurrentZone());
+  bind(h.atlasCapture, () => void captureAtlas());
   if (h.regexSlots) for (let i = 1; i <= 8; i++) bind(`Shift+${i}`, () => void pasteRegex(i));
 }
 

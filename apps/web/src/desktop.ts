@@ -12,6 +12,7 @@ export interface Hotkeys {
   /** price everything on screen (Ritual favours, reward windows, vendors) */
   ritual: string;
   layoutSnap: string;
+  atlasCapture: string;
   regexSlots: boolean;
 }
 
@@ -74,6 +75,8 @@ export interface DesktopBridge {
   deleteLayout(zone: string, name: string): Promise<void>;
   addLayout(zone: string, dataUrl: string): Promise<void>;
   onLayoutChanged(cb: (zone: string) => void): () => void;
+  /** an atlas screenshot taken with the hotkey, with the words read on it and the mouse position */
+  onAtlasCaptured(cb: (c: { image: string; lines: string[]; words: { text: string; x: number; y: number; w: number; h: number; line?: number }[]; cursor: { x: number; y: number } }) => void): () => void;
   /** screenshot of the open stash tab plus the words on it */
   scanStash(): Promise<{ lines: string[]; words?: { text: string; x: number; y: number; w: number; h: number }[]; image?: string; error?: string }>;
   tradeStatus(): Promise<{ signedIn: boolean; account: string; contact: string }>;
