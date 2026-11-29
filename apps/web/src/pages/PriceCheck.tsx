@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatPrice, parseItemText, priceCheck } from "@poe-nav/core";
-import { useAllPrices } from "../hooks";
+import { useAllPrices, useLeague } from "../hooks";
+import { TradeSearch } from "../components/TradeSearch";
 import { AllUnits, Change, Price, Sparkline } from "../components/Price";
 
 export function PriceCheckPage() {
   const { data, error, loading } = useAllPrices();
   const [text, setText] = useState("");
+  const { league } = useLeague();
 
   // Pasting anywhere on the page fills the box, so Ctrl+C in game then Ctrl+V here just works.
   useEffect(() => {
@@ -27,7 +29,7 @@ export function PriceCheckPage() {
       <section className="content pc">
         <p className="intro">
           Hover an item in game, press <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste it here with <kbd>Ctrl</kbd>+<kbd>V</kbd>.
-          This prices currency, uniques, gems, runes and other stackables from current poe.ninja data.
+          Currency, uniques, gems, runes, omens and other stackables are priced from current poe.ninja data. Rares, magic items and anything else open a trade-site search with the mods you pick.
         </p>
         <textarea
           placeholder="Paste item text here"
@@ -95,6 +97,7 @@ export function PriceCheckPage() {
               ) : (
                 result && <div className="muted">{result.reason}</div>
               )}
+              {result && (result.trade || parsed.rarity === "Unique") && league && <TradeSearch parsed={parsed} league={league} />}
               {result && result.variants.length > 0 && ov && (
                 <>
                   <h4>Other versions</h4>

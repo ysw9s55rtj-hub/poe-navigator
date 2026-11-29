@@ -35,7 +35,8 @@ Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](ht
 | Default hotkey | What it does |
 | --- | --- |
 | Ctrl+Shift+Space | Launcher: a searchable list of every tool |
-| Ctrl+D | Copies the item under the cursor and shows its price next to it |
+| Ctrl+D | Copies the item under the cursor and shows its price next to it. Rares, magic items and unpriced items get a trade-site search with their mods to tick. The popup never takes focus, so you can check the next item straight away |
+| Ctrl+Shift+R | Reads the Ritual altar's favours off the screen and lists them by value (press again to close) |
 | Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
 | Ctrl+Shift+G | Small in-game campaign guide (press again to hide) |
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |

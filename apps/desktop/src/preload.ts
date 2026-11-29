@@ -29,6 +29,14 @@ contextBridge.exposeInMainWorld("poenav", {
   setPassthrough: (on: boolean) => ipcRenderer.invoke("overlay:passthrough", on),
   toggleHud: (on?: boolean) => ipcRenderer.invoke("hud:toggle", on),
   resizeHud: (height: number) => ipcRenderer.invoke("hud:resize", height),
+  onPrice: (cb: (req: unknown) => void) => {
+    const fn = (_e: unknown, req: unknown) => cb(req);
+    ipcRenderer.on("price:show", fn);
+    return () => ipcRenderer.removeListener("price:show", fn);
+  },
+  tradeStats: () => ipcRenderer.invoke("trade:stats"),
+  hidePrice: () => ipcRenderer.invoke("price:hide"),
+  resizePrice: (height: number) => ipcRenderer.invoke("price:resize", height),
   moveHud: (dx: number, dy: number, done?: boolean) => ipcRenderer.invoke("hud:move", dx, dy, done),
   expandHud: () => ipcRenderer.invoke("hud:expand"),
   tradeStatus: () => ipcRenderer.invoke("trade:status"),

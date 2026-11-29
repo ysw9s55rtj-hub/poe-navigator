@@ -13,12 +13,27 @@ const FOREGROUND_TYPE =
   '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); ' +
   '[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid); }\'';
 
+// Copies the hovered item the way a person does: waits for the hotkey's own keys to be let go (so
+// the game doesn't see Ctrl+D+C), lets go of Shift and Alt, then presses Ctrl+C with real scan codes.
+const COPY_TYPE =
+  "Add-Type -TypeDefinition 'using System; using System.Threading; using System.Runtime.InteropServices; public static class PoeNavKeys { " +
+  '[DllImport("user32.dll")] static extern short GetAsyncKeyState(int k); ' +
+  '[DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra); ' +
+  "static bool Down(int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; } " +
+  "static void Key(byte vk, byte scan, bool up) { keybd_event(vk, scan, up ? 2u : 0u, UIntPtr.Zero); } " +
+  "public static int Copy() { int waited = 0; " +
+  "while (waited < 600) { bool held = false; for (int k = 0x30; k <= 0x5A && !held; k++) held = Down(k); for (int k = 0x70; k <= 0x7B && !held; k++) held = Down(k); if (!held) break; Thread.Sleep(10); waited += 10; } " +
+  "if (Down(0x10)) { Key(0xA0, 0x2A, true); Key(0xA1, 0x36, true); } if (Down(0x12)) { Key(0xA4, 0x38, true); Key(0xA5, 0x38, true); } " +
+  "Key(0xA2, 0x1D, false); Thread.Sleep(10); Key(0x43, 0x2E, false); Thread.Sleep(20); Key(0x43, 0x2E, true); Thread.Sleep(10); Key(0xA2, 0x1D, true); " +
+  "return waited; } }'";
+
 function shell(): ChildProcessWithoutNullStreams | undefined {
   if (process.platform !== "win32") return undefined;
   if (ps && !ps.killed) return ps;
   ps = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "-"], { windowsHide: true });
   ps.stdin.write("Add-Type -AssemblyName System.Windows.Forms\n");
   ps.stdin.write(FOREGROUND_TYPE + "\n");
+  ps.stdin.write(COPY_TYPE + "\n");
   let buf = "";
   ps.stdout.on("data", (d: Buffer) => {
     buf += d.toString();
@@ -52,6 +67,17 @@ function run(line: string, fallback = ""): Promise<string> {
  */
 export async function sendKeys(keys: string): Promise<void> {
   await run(`[System.Windows.Forms.SendKeys]::SendWait('${keys.replace(/'/g, "''")}')`);
+}
+
+/** Press Ctrl+C in the game once the hotkey's keys are released. */
+export async function copyItem(): Promise<void> {
+  const ok = await run("$r=[PoeNavKeys]::Copy()");
+  if (ok === "") await sendKeys("^c"); // the helper didn't load: fall back to SendKeys
+}
+
+/** Start PowerShell early, so the first price check isn't slow. */
+export function warmKeys() {
+  void run("$r='ok'");
 }
 
 /** Process name of the window in front, e.g. "PathOfExileSteam". Empty if unknown. */

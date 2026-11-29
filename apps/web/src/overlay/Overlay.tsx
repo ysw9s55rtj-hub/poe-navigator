@@ -2,7 +2,8 @@
 // In a normal browser, open /overlay?view=launcher (or price, economy, …) to preview it.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { parseItemText, priceCheck, formatPrice } from "@poe-nav/core";
+import { parseItemText, priceCheck, priceScreenText, formatPrice } from "@poe-nav/core";
+import { TradeSearch } from "../components/TradeSearch";
 import { useAllPrices, useLeague } from "../hooks";
 import { AllUnits, Change, Price, Sparkline } from "../components/Price";
 import { EconomyPage } from "../pages/Economy";
@@ -105,15 +106,17 @@ function Launcher({ open, hotkeys }: { open: (v: View) => void; hotkeys?: Hotkey
 }
 
 // ---- compact price popup next to the cursor ----
-function PricePopup({ text, cursor }: { text: string; cursor?: { x: number; y: number } }) {
-  const { data, loading, error } = useAllPrices();
+function PricePopup({ text, cursor, inline, refresh }: { text: string; cursor?: { x: number; y: number }; inline?: boolean; refresh?: number }) {
+  const { data, loading, error } = useAllPrices(true, refresh);
   const { league } = useLeague();
   const [added, setAdded] = useState(false);
   const parsed = useMemo(() => parseItemText(text), [text]);
   const result = useMemo(() => (parsed && data.length ? priceCheck(parsed, data) : undefined), [parsed, data]);
   const ov = result?.match?.overview ?? data[0];
   const w = 340;
-  const style = cursor
+  const style = inline
+    ? {}
+    : cursor
     ? { left: Math.min(Math.max(8, cursor.x + 24), window.innerWidth - w - 8), top: Math.min(Math.max(8, cursor.y - 40), window.innerHeight - 320) }
     : { left: "50%", top: "30%", transform: "translateX(-50%)" };
   return (
@@ -138,14 +141,87 @@ function PricePopup({ text, cursor }: { text: string; cursor?: { x: number; y: n
           )}
         </>
       ) : (
-        result && <div className="muted">{result.reason}</div>
+        result && (
+          <>
+            <div className="muted">{result.reason}</div>
+            {ov && result.variants.length > 0 && (
+              <ul className="rt-list">
+                {result.variants.slice(0, 6).map((v) => (
+                  <li key={v.item.category + v.item.id}>
+                    <span className="nm">{v.item.name}{v.item.baseType && v.item.baseType !== parsed?.baseType && <small className="muted"> {v.item.baseType}</small>}</span>
+                    <span className="num"><Price value={v.item.value} primary={v.overview.primary} rates={v.overview.rates} /></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )
       )}
-      {parsed && (
+      {!parsed && <div className="muted">Nothing was copied. Point at an item in game and press the price check key again.</div>}
+      {parsed && result && (result.trade || parsed.rarity === "Unique") && league && <TradeSearch parsed={parsed} league={league} compact />}
+      {parsed && result?.match && (
         <button className="ov-add-stash" disabled={added || !league} onClick={() => { addCopiedText(league, text); setAdded(true); }}>
           {added ? "Added to stash value" : "Add to stash value"}
         </button>
       )}
-      <div className="muted small ov-esc">Esc or click away to close</div>
+      <div className="muted small ov-esc">{inline ? "Move the mouse away to close" : "Esc or click away to close"}</div>
+    </div>
+  );
+}
+
+// ---- the Ritual altar: every favour on screen, priced ----
+function RitualPopup({ lines, error, refresh }: { lines: string[]; error?: string; refresh?: number }) {
+  const { data, loading } = useAllPrices(true, refresh);
+  const ov = data[0];
+  const found = useMemo(() => (data.length ? priceScreenText(lines, data) : []), [lines, data]);
+  const best = found[0]?.item.value ?? 0;
+  return (
+    <div className="ov-price" style={{ width: 340 }}>
+      <div className="ov-price-name rt-head">Ritual favours <button className="st-ghost" onClick={() => desktop?.hidePrice()} title="Close">✕</button></div>
+      {loading && <div className="muted">Loading prices…</div>}
+      {error && <div className="down">{error}</div>}
+      {!loading && !found.length && <div className="muted">No priced items found on screen. Open the Ritual altar's favours (or deferred favours) first.</div>}
+      {ov && found.length > 0 && (
+        <ul className="rt-list">
+          {found.map((f) => (
+            <li key={f.name} className={f.item.value >= best * 0.5 ? "top" : ""}>
+              {f.item.icon && <img src={`/api/icon?u=${encodeURIComponent(f.item.icon)}`} alt="" />}
+              <span className="nm">{f.name}{f.count > 1 && <small className="muted"> ×{f.count}</small>}</span>
+              <span className="num"><Price value={f.item.value} primary={ov.primary} rates={ov.rates} /></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="muted small ov-esc">Uniques show their usual price. Press the key again to close.</div>
+    </div>
+  );
+}
+
+/** The small price window: never takes focus, so the game keeps its hotkeys. */
+function PriceTip() {
+  const [req, setReq] = useState<{ view: string; text?: string; lines?: string[]; error?: string; n: number }>();
+  const [refresh, setRefresh] = useState(0);
+  const last = useRef(Date.now());
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    document.documentElement.classList.add("overlay-mode");
+    return desktop?.onPrice((r) => {
+      // prices older than 10 minutes are fetched again
+      if (Date.now() - last.current > 10 * 60 * 1000) { last.current = Date.now(); setRefresh((x) => x + 1); }
+      setReq((old) => ({ ...r, n: (old?.n ?? 0) + 1 }));
+    });
+  }, []);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => desktop?.resizePrice(el.offsetHeight + 8));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div className="tip-root" ref={box}>
+      {req?.view === "price" && <PricePopup key={req.n} text={req.text ?? ""} inline refresh={refresh} />}
+      {req?.view === "ritual" && <RitualPopup key={req.n} lines={req.lines ?? []} error={req.error} refresh={refresh} />}
     </div>
   );
 }
@@ -169,6 +245,7 @@ function SettingsView() {
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
     ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"],
+    ["ritual", "Price the Ritual altar's favours"],
   ];
   return (
     <div className="ov-settings">
@@ -224,6 +301,7 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
       <ul>
         <li><kbd>{pretty(hotkeys?.launcher)}</kbd> opens the launcher with every tool</li>
         <li><kbd>{pretty(hotkeys?.priceCheck)}</kbd> prices the item under your cursor</li>
+        <li><kbd>{pretty(hotkeys?.ritual)}</kbd> prices every favour at a Ritual altar</li>
         <li><kbd>Shift + 1…8</kbd> pastes your saved regex searches</li>
       </ul>
       <p className="muted small">Run Path of Exile 2 in windowed fullscreen so overlays can show on top of it.</p>
@@ -235,6 +313,7 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
 export function Overlay() {
   const params = new URLSearchParams(location.search);
   if (params.get("hud") === "campaign") return <CampaignPage mini />;
+  if (params.get("hud") === "price") return <PriceTip />;
   return <OverlayMain params={params} />;
 }
 

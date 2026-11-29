@@ -676,3 +676,25 @@ html.hud-mode, html.hud-mode body { background: transparent; overflow: hidden; }
 .cr-route-next b { color: var(--up); font-weight: 600; }
 .cr-route-next .muted { font-size: 11px; margin-left: 6px; }
 .cr-route-path ol { margin: 2px 0 0; padding-left: 20px; font-size: 12px; }
+
+/* trade-site search from a price check */
+.ts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ts-mods { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ts-mods li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9fb4e8; }
+.ts-mods li.off { color: var(--muted); }
+.ts-mods label { flex: 1; display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0; }
+.ts-mods label small { color: var(--muted); }
+.ts-mods input[type="number"] { width: 58px; padding: 2px 4px; font-size: 12px; }
+.ts-go { align-self: flex-start; padding: 6px 12px; border-radius: 6px; background: var(--accent); color: #111; font-weight: 600; text-decoration: none; }
+.ts.compact .ts-mods li { font-size: 12px; }
+/* ritual altar prices */
+.rt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow: auto; }
+.rt-list li { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 4px; border-radius: 4px; }
+.rt-list li.top { background: rgba(217, 164, 65, 0.14); }
+.rt-list img { width: 22px; height: 22px; object-fit: contain; }
+.rt-list .nm { flex: 1; }
+.rt-list .num { font-variant-numeric: tabular-nums; }
+/* the price popup in its own little window */
+.tip-root { padding: 4px; }
+.tip-root .ov-price { position: static; }
+.rt-head { display: flex; justify-content: space-between; align-items: center; }
