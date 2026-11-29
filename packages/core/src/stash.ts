@@ -268,7 +268,11 @@ export function rateLimitWait(headers: Record<string, string | undefined>, minMs
   return wait;
 }
 
-/** The User-Agent GGG asks tools to send: app name, version and a way to contact the author. */
-export function tradeUserAgent(version: string, contact: string): string {
-  return `POE-Navigator/${version} (contact: ${contact.trim()})`;
+/** The project page: explains what the app sends to the trade site and why. */
+export const PROJECT_URL = "https://github.com/ysw9s55rtj-hub/poe-navigator";
+
+/** The User-Agent GGG asks tools to send: app name, version and where to find out about it. */
+export function tradeUserAgent(version: string, contact = ""): string {
+  const extra = contact.trim() ? `; contact: ${contact.trim()}` : "";
+  return `poe-navigator/${version} (+${PROJECT_URL}${extra})`;
 }

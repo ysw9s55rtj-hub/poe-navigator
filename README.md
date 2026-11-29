@@ -1,8 +1,19 @@
 # POE Navigator
 
-A Path of Exile 2 companion toolkit: live economy prices, a market heatmap, trade-opportunity finder, stash-search regex builders, a pasted-item price checker and a loot filter editor with price-based auto tiers. It also has a crafting simulator and a Windows overlay app. See `PLAN.md`.
+A personal Path of Exile 2 toolkit: live economy prices, a price checker for any item, stash value, a crafting bench with an exact best-route solver, a campaign guide, stash-search regex builders, a loot filter editor and a Windows overlay that brings these into the game.
 
-POE Navigator is a fan project and is not affiliated with or endorsed by Grinding Gear Games.
+> **This is a personal project, built for one player's own use.** It isn't a product, isn't offered to other players and has no support. The code is public so the tool can update itself and so its trade-site requests can point somewhere that explains them (see [Trade site use](#trade-site-use)). If you've arrived here from a request in your logs, the next section is for you. See also the [Disclaimer](#disclaimer).
+
+
+## Trade site use
+
+The desktop app makes a small number of requests to pathofexile.com's trade site on behalf of its one user:
+
+- **Price checks** (Ctrl+D on a rare or unique): one search for the item's base and the mods the user ticked, then one fetch of the cheapest listings. These only happen when the user presses the key, never in the background.
+- **Listed items** (Stash page, on request): reads the user's own listings.
+- **The stat list** (`/api/trade2/data/stats`): fetched at most once a day.
+
+Every request follows the rate-limit headers the site sends back, keeping a request of headroom in every window. If the site asks it to slow down (429), it waits as long as asked. If the site refuses it (403), it stops making requests for the rest of the session. Requests identify themselves with the User-Agent `poe-navigator/<version> (+https://github.com/ysw9s55rtj-hub/poe-navigator)`, which points to this page. Anyone at Grinding Gear Games with a concern can open an issue on this repository, and the feature will be changed or switched off.
 
 ## Layout
 
@@ -35,9 +46,11 @@ Download `POE.Navigator.Setup.<version>.exe` from the repo's [latest release](ht
 | Default hotkey | What it does |
 | --- | --- |
 | Ctrl+Shift+Space | Launcher: a searchable list of every tool |
-| Ctrl+D | Copies the item under the cursor and shows its price next to it |
+| Ctrl+D | Copies the item under the cursor and shows its price next to it. Rares, magic items and unpriced items get a trade-site search with their mods to tick. The popup never takes focus, so you can check the next item straight away |
+| Ctrl+Shift+R | Prices everything on screen: reads the item names in Ritual favours, reward choices (rune rewards, for example), vendors or a stash tab, and lists them by value with a total (press again to close) |
 | Ctrl+Shift+E / F3 / Shift+Space / Ctrl+Shift+F | Economy / Invest / Regex / Loot filter |
 | Ctrl+Shift+G | Small in-game campaign guide (press again to hide) |
+| Ctrl+Shift+A | Adds a screenshot of the atlas to the atlas map. Hover a node first and its tooltip (name, biome, tier) is read too |
 | Shift+1…8 | Pastes saved regex search 1–8 into the game's search box |
 | Esc | Closes the overlay |
 
@@ -76,8 +89,43 @@ In the desktop app, Ctrl+Shift+G toggles a small guide (300 px wide) that stays 
 
 The route and notes come from the [PoE2 Guide by domistae](https://github.com/domistae/poe2-leveling) (MIT licence, Copyright (c) 2026 domistae). `node scripts/build-campaign-data.mjs [commit]` turns their act pages into `apps/web/public/data/campaign-poe2.json`; our app draws it with its own UI. Corrections are best sent upstream so everyone benefits.
 
+## Atlas map
+
+The **Atlas** page (also in the overlay's launcher) stitches screenshots of the endgame atlas into one map you can pan and zoom, and marks every node on it:
+
+- **Stitching.** Take shots while moving the view around, each overlapping another by about a third. Zoom doesn't have to match: the atlas is a tilted 3D view, so shots are lined up with a full perspective transform. Corner points with binary descriptors suggest how two shots might line up, small patches of one shot are then found in the other, and RANSAC keeps the transform most patches agree on. Each shot is placed through its strongest link (a maximum spanning tree) and the HUD is left out. A shot that overlaps nothing yet waits until one in between links it up.
+- **Nodes and icons.** Green markers are completed maps, blue ones can be run. Content icons are found by their round metal rim and recognised by colour: Delirium, Corruption and the map boss were confirmed from in-game tooltips; the others are named by how they look ("Blue orb", "Two figures" …) until you rename them. If an icon is recognised wrongly, pick the right kind on that node and similar icons follow.
+- **Tooltips.** With Ctrl+Shift+A in the desktop app, Windows' text recognition reads the tooltip of the node under the mouse, so the node gets its name, biome, waystone tier and content lines, and the tooltip box is left out of the map.
+- **Search and bookmarks.** Search by name, biome, tier (`t15`), status, icon, tag or note. Click a node to name it, bookmark it (★), tag it or write notes; double-click anywhere to drop a pin. The list puts bookmarks and named nodes first.
+
+Shots are kept in the browser's storage (IndexedDB) on this computer, and newer shots update node status. Nodes with no marker colour and no icon (locked, far-away nodes) aren't found yet.
+
 ## Data
 
 - Prices: poe.ninja PoE2 API (`/poe2/api/economy/exchange/...` for exchange items, `/poe2/api/economy/stash/...` for uniques), in Divine Orbs, cached for 10 minutes.
-- Campaign route: [domistae/poe2-leveling](https://github.com/domistae/poe2-leveling), MIT.
-- Regex mod lists in `packages/core/src/mods.ts` are a hand-written starter set and need checking against the game. They'll be generated from the official trade stats data in phase 2.
+- Mod data for crafting: Path of Building Community's PoE2 exports (MIT).
+- Waystone, tablet and relic mods for the regex builders: generated from RePoE's PoE2 data by `scripts/build-regex-data.mjs`.
+- Campaign route: [domistae/poe2-leveling](https://github.com/domistae/poe2-leveling) (MIT).
+- Trade searches: the official trade site, as described in [Trade site use](#trade-site-use).
+
+## Credits and thanks
+
+This tool stands on other people's work, and it wouldn't exist without them:
+
+- **Grinding Gear Games**, for Path of Exile 2 and for the trade site. All game data, names and item art are theirs.
+- **[poe.ninja](https://poe.ninja)** (Rasmus Kristensen), for the economy data behind every price here, which makes most of this toolkit possible.
+- **[Path of Building Community](https://github.com/PathOfBuildingCommunity)**, whose MIT-licensed PoE2 data the crafting bench is built on.
+- **[RePoE](https://github.com/repoe-fork)** maintainers, for the PoE2 game data exports used for the regex mod lists.
+- **[domistae](https://github.com/domistae/poe2-leveling)**, for the campaign route and notes (MIT, Copyright (c) 2026 domistae).
+- **[Mobalytics](https://mobalytics.gg/poe-2)**, whose campaign layout guides the zone directions link to.
+- **[Grandmask20's the-grand-project](https://github.com/Grandmask20/the-grand-project)**, whose atlas stitcher gave us the idea for the atlas map. Ours is written from scratch in TypeScript; no code was copied.
+- The authors of the community overlays, crafting calculators and atlas tools whose ideas shaped this one. No code was copied from them, but the ideas are theirs, and the PoE community is better for their work.
+- Windows' built-in text recognition (Windows.Media.Ocr) reads item labels, stash counts and Ritual favours.
+
+Thank you all.
+
+## Disclaimer
+
+This is a free, unofficial, fan-made tool maintained by a single person as a hobby. It is not affiliated with, endorsed by, or sponsored by Grinding Gear Games. Path of Exile and Path of Exile 2 are © Grinding Gear Games. All trademarks, product names, screenshots, in-game terminology and game content are the property of their respective owners.
+
+Everything here is shared as-is, without warranty of any kind. Prices, odds and guides may be incomplete, out of date, or simply wrong. No liability is accepted for any in-game decisions made on the basis of this tool. Use your own judgement and check the in-game tooltips and PoE2DB.

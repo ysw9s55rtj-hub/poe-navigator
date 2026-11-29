@@ -1,3 +1,4 @@
+import { DISCLAIMER } from "../disclaimer";
 import { NavLink, Outlet } from "react-router-dom";
 import { useLeague } from "../hooks";
 
@@ -36,7 +37,8 @@ export function Layout() {
         <Outlet />
       </main>
       <footer>
-        Prices from poe.ninja. POE Navigator is a fan project and is not affiliated with Grinding Gear Games.
+        <p>Prices from poe.ninja. {DISCLAIMER[0]}</p>
+        <p>{DISCLAIMER[1]}</p>
       </footer>
     </div>
   );

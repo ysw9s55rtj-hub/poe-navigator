@@ -89,7 +89,6 @@ export interface SyncResult {
 }
 
 export async function syncListed(account: string, league: string, contact: string, progress: (done: number, total: number) => void): Promise<SyncResult> {
-  if (!contact.trim()) throw new Error("Add a contact email or URL in Settings first. GGG asks every tool to send one with its requests.");
   if (!account.trim()) throw new Error("Type your account name (with the #1234 part) first.");
   const s = (await request(searchUrl(league), contact, accountSearch(account.trim()))) as { id: string; result: string[]; total: number };
   const ids = s.result ?? [];
@@ -101,4 +100,27 @@ export async function syncListed(account: string, league: string, contact: strin
     progress(Math.min(ids.length, i + 10), ids.length);
   }
   return { entries, total: s.total ?? ids.length };
+}
+
+export interface PriceSearch {
+  /** the search's id on the site, for opening it in the browser */
+  id?: string;
+  total: number;
+  listings: { amount: number; currency: string; ilvl?: number; corrupted?: boolean; indexed?: number; account?: string }[];
+}
+
+/** Run a price search on the trade site and fetch the cheapest listings. Only on the user's key press. */
+export async function searchPrices(league: string, query: unknown, contact: string): Promise<PriceSearch> {
+  const s = (await request(searchUrl(league), contact, query)) as { id: string; result: string[]; total: number };
+  const ids = (s.result ?? []).slice(0, 10);
+  if (!ids.length) return { id: s.id, total: s.total ?? 0, listings: [] };
+  const got = (await request(fetchUrl(ids, s.id), contact)) as {
+    result?: ({ listing?: { price?: { amount: number; currency: string }; indexed?: string; account?: { name?: string } }; item?: { ilvl?: number; corrupted?: boolean } } | null)[];
+  };
+  const listings = (got.result ?? []).flatMap((r) =>
+    r?.listing?.price
+      ? [{ amount: r.listing.price.amount, currency: r.listing.price.currency, ilvl: r.item?.ilvl, corrupted: r.item?.corrupted, indexed: r.listing.indexed ? Date.parse(r.listing.indexed) : undefined, account: r.listing.account?.name }]
+      : [],
+  );
+  return { id: s.id, total: s.total ?? ids.length, listings };
 }

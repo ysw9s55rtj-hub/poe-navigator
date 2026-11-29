@@ -1,7 +1,7 @@
 // POE Navigator desktop: runs the data server in-process and shows the web UI as an always-on-top
 // overlay over the game, driven by global hotkeys.
 
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, shell, Tray } from "electron";
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, net, Notification, screen, shell, Tray } from "electron";
 import { serve } from "@hono/node-server";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -9,10 +9,10 @@ import { createServer } from "node:net";
 import { app as api, serveWebApp } from "@poe-nav/server";
 import { parseClientLog, parseItemText, zoneKey } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
-import { foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys } from "./keys";
+import { copyItem, foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys, warmKeys } from "./keys";
 import { scanScreen } from "./scan";
 import { addLayoutImage, deleteLayout, listLayouts, snapLayout } from "./layouts";
-import { isSignedIn, signIn, signOut, syncListed } from "./trade";
+import { isSignedIn, searchPrices, signIn, signOut, syncListed } from "./trade";
 import { download, findUpdate, runInstaller, type UpdateInfo } from "./update";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
@@ -50,6 +50,7 @@ function freePort(preferred: number): Promise<number> {
 }
 
 async function startServer(): Promise<string> {
+  process.env.POE_NAV_VERSION = app.getVersion();
   serveWebApp(join(__dirname, "../web"));
   const port = await freePort(PREFERRED_PORT);
   await new Promise<void>((resolve) => serve({ fetch: api.fetch, port, hostname: "127.0.0.1" }, () => resolve()));
@@ -259,18 +260,148 @@ function hideOverlay() {
   overlay?.hide();
 }
 
-async function priceCheck() {
-  const before = await clipboard.readText();
-  await clipboard.writeText("");
-  await sendKeys("^c");
-  let text = "";
-  for (let i = 0; i < 10 && !text; i++) {
-    await sleep(30);
-    text = await clipboard.readText();
+// ---- the price popup: its own small window that never takes focus, so the game keeps the
+// keyboard (and our hotkeys stay on) and the next item can be checked straight away ----
+
+let tip: BrowserWindow | null = null;
+let tipReady: Promise<void> | undefined;
+let tipAnchor: { x: number; y: number } | undefined;
+let tipWatch: NodeJS.Timeout | undefined;
+const TIP_WIDTH = 360;
+
+function ensureTip(): Promise<void> {
+  if (tip && tipReady) return tipReady;
+  tip = new BrowserWindow({
+    width: TIP_WIDTH,
+    height: 200,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    fullscreenable: false,
+    backgroundColor: "#00000000",
+    webPreferences: { preload: join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
+  });
+  tip.setAlwaysOnTop(true, "screen-saver");
+  tip.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  tip.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  tip.on("closed", () => {
+    tip = null;
+    tipReady = undefined;
+  });
+  const w = tip;
+  tipReady = new Promise((resolve) => {
+    w.webContents.once("did-finish-load", () => resolve());
+    void w.loadURL(`${baseUrl}/overlay?hud=price`);
+  });
+  return tipReady;
+}
+
+function hideTip() {
+  if (tipWatch) clearInterval(tipWatch);
+  tipWatch = undefined;
+  tip?.hide();
+}
+
+/** Show the price window next to the cursor, or at a fixed spot (sticky: stays until closed). */
+async function showTip(req: { view: string; text?: string; lines?: string[]; error?: string }, place?: { x: number; y: number }) {
+  await ensureTip();
+  if (!tip) return;
+  const c = screen.getCursorScreenPoint();
+  const area = screen.getDisplayNearestPoint(c).workArea;
+  const b = tip.getBounds();
+  const x = place ? place.x : c.x + 24 + TIP_WIDTH > area.x + area.width ? c.x - 24 - TIP_WIDTH : c.x + 24;
+  const y = place ? place.y : c.y - 40;
+  tip.setBounds({ x: Math.max(area.x, Math.round(x)), y: Math.max(area.y, Math.min(Math.round(y), area.y + area.height - b.height)), width: TIP_WIDTH, height: b.height });
+  tip.webContents.send("price:show", req);
+  tip.showInactive();
+  tipAnchor = c;
+  if (tipWatch) clearInterval(tipWatch);
+  tipWatch = undefined;
+  if (place) return;
+  // close once the mouse moves well away from the item and isn't over the popup
+  tipWatch = setInterval(() => {
+    if (!tip?.isVisible() || !tipAnchor) return hideTip();
+    if (!settings.autoClosePrice) return;
+    const p = screen.getCursorScreenPoint();
+    const w = tip.getBounds();
+    const over = p.x >= w.x - 12 && p.x <= w.x + w.width + 12 && p.y >= w.y - 12 && p.y <= w.y + w.height + 12;
+    if (!over && Math.hypot(p.x - tipAnchor.x, p.y - tipAnchor.y) > 160) hideTip();
+  }, 120);
+}
+
+// the trade site's stat list, fetched by Chromium's own network stack if the local server was refused
+ipcMain.handle("trade:stats", async () => {
+  try {
+    const r = await net.fetch("https://www.pathofexile.com/api/trade2/data/stats", { headers: { Accept: "application/json" } });
+    return r.ok ? await r.json() : undefined;
+  } catch {
+    return undefined;
   }
-  if (!text) await clipboard.writeText(before);
-  lastClipboard = text;
-  if (text && parseItemText(text)) showOverlay({ view: "price", text });
+});
+ipcMain.handle("trade:prices", async (_e, league: string, query: unknown) => {
+  try {
+    return await searchPrices(league, query, settings.contact ?? "");
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+});
+ipcMain.handle("price:hide", () => hideTip());
+ipcMain.handle("price:resize", (_e, height: number) => {
+  if (!tip) return;
+  const b = tip.getBounds();
+  const area = screen.getDisplayMatching(b).workArea;
+  const h = Math.max(60, Math.min(area.height - 16, Math.ceil(height)));
+  tip.setBounds({ ...b, height: h, y: Math.max(area.y, Math.min(b.y, area.y + area.height - h)) });
+});
+
+let checking = false;
+async function priceCheck() {
+  if (checking) return;
+  checking = true;
+  try {
+    const before = await clipboard.readText();
+    let text = "";
+    // the game sometimes misses the first Ctrl+C (or answers slowly): wait up to a second, then try once more
+    for (let attempt = 0; attempt < 2 && !text; attempt++) {
+      await clipboard.writeText("");
+      await copyItem();
+      for (let i = 0; i < 25 && !text; i++) {
+        await sleep(40);
+        text = await clipboard.readText();
+      }
+    }
+    if (!text) await clipboard.writeText(before);
+    lastClipboard = text;
+    await showTip({ view: "price", text: text && parseItemText(text) ? text : "" });
+  } finally {
+    checking = false;
+  }
+}
+
+/** Read the Ritual altar's favours off the screen and price them all. */
+let ritualBusy = false;
+async function priceRitual() {
+  if (ritualBusy) return;
+  // pressing it again closes the list
+  if (tip?.isVisible() && !tipWatch) return hideTip();
+  ritualBusy = true;
+  try {
+    hideTip();
+    const r = await scanScreen(false);
+    const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+    // at the left edge, clear of the altar window in the middle of the screen
+    await showTip({ view: "ritual", lines: r.lines, error: r.error }, { x: area.x + 16, y: area.y + Math.round(area.height * 0.15) });
+  } finally {
+    ritualBusy = false;
+  }
 }
 
 async function pasteRegex(slot: number) {
@@ -315,6 +446,7 @@ function registerHotkeys() {
   bind(h.regex, () => showOverlay({ view: "regex" }));
   bind(h.lootFilter, () => showOverlay({ view: "loot-filter" }));
   bind(h.campaign, () => toggleHud());
+  bind(h.ritual, () => void priceRitual());
   bind(h.layoutSnap, () => void snapCurrentZone());
   bind(h.atlasCapture, () => void captureAtlas());
   if (h.regexSlots) for (let i = 1; i <= 8; i++) bind(`Shift+${i}`, () => void pasteRegex(i));
@@ -344,7 +476,7 @@ function watchClipboard() {
     const t = await clipboard.readText();
     if (t && t !== lastClipboard) {
       lastClipboard = t;
-      if (parseItemText(t)) showOverlay({ view: "price", text: t });
+      if (parseItemText(t)) void showTip({ view: "price", text: t });
     }
   }, 300);
 }
@@ -540,6 +672,8 @@ app.whenReady().then(async () => {
   registerHotkeys();
   watchGameFocus();
   watchClipboard();
+  warmKeys();
+  void ensureTip();
   watchUpdates();
   if (!existsSync(join(app.getPath("userData"), "settings.json"))) {
     saveSettings(settings);

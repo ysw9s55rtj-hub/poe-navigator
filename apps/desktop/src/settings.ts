@@ -13,6 +13,8 @@ export interface Hotkeys {
   regex: string;
   lootFilter: string;
   campaign: string;
+  /** price everything on screen (Ritual favours, reward windows, vendors) */
+  ritual: string;
   /** save a picture of the map for the zone you're in (campaign layouts) */
   layoutSnap: string;
   /** add a screenshot of the endgame atlas to the atlas map */
@@ -46,6 +48,7 @@ export const DEFAULTS: Settings = {
     regex: "Shift+Space",
     lootFilter: "Control+Shift+F",
     campaign: "Control+Shift+G",
+    ritual: "Control+Shift+R",
     layoutSnap: "Control+Shift+L",
     atlasCapture: "Control+Shift+A",
     regexSlots: true,

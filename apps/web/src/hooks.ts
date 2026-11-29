@@ -81,7 +81,7 @@ export function useOverviews(categories: string[]) {
 }
 
 /** All categories for the current league. */
-export function useAllPrices(enabled = true) {
+export function useAllPrices(enabled = true, refresh = 0) {
   const { league } = useLeague();
   const [data, setData] = useState<Overview[]>([]);
   const [error, setError] = useState<string>();
@@ -98,6 +98,6 @@ export function useAllPrices(enabled = true) {
     return () => {
       live = false;
     };
-  }, [league, enabled]);
+  }, [league, enabled, refresh]);
   return { data, error, loading };
 }
