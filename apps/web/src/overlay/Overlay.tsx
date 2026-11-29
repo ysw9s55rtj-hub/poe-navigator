@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { parseItemText, priceCheck, priceScreenText, formatPrice } from "@poe-nav/core";
 import { TradeSearch } from "../components/TradeSearch";
+import { DISCLAIMER } from "../disclaimer";
 import { useAllPrices, useLeague } from "../hooks";
 import { AllUnits, Change, Price, Sparkline } from "../components/Price";
 import { EconomyPage } from "../pages/Economy";
@@ -281,6 +282,8 @@ function SettingsView() {
         <input defaultValue={s.contact ?? ""} placeholder="Leave empty to send only the project page" onBlur={(e) => e.target.value !== (s.contact ?? "") && save({ ...s, contact: e.target.value.trim() })} />
       </label>
       <div className="muted small">Requests to pathofexile.com (price checks of rares and uniques, and reading your listed items) name this app and link to its project page, as GGG asks of every tool. Anything typed here is added to that. It isn't sent anywhere else.</div>
+      <h3>About</h3>
+      {DISCLAIMER.map((t) => <p key={t} className="muted small">{t}</p>)}
       <h3>Updates</h3>
       <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={(e) => save({ ...s, autoUpdate: e.target.checked })} /> Download new versions automatically and install them when I restart</label>
       <div className="toolbar">
