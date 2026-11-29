@@ -156,6 +156,12 @@ export function tradeMods(p: ParsedItem, stats: Map<string, string>): TradeMod[]
 
 /** Address of a trade-site search for this item, with the ticked mods. */
 export function tradeSearchUrl(p: ParsedItem, league: string, mods: TradeMod[] = []): string {
+  const q = encodeURIComponent(JSON.stringify(tradeQuery(p, mods)));
+  return `${TRADE_SITE}/trade2/search/poe2/${encodeURIComponent(league)}?q=${q}`;
+}
+
+/** The search itself, as the trade site takes it (in the page address or as an API request body). */
+export function tradeQuery(p: ParsedItem, mods: TradeMod[] = []) {
   const query: Record<string, unknown> = { status: { option: "online" } };
   const unique = p.rarity === "Unique";
   if (unique && !p.unidentified && p.name !== p.baseType) query.name = p.name;
@@ -171,8 +177,39 @@ export function tradeSearchUrl(p: ParsedItem, league: string, mods: TradeMod[] =
   if (Object.keys(typeFilters).length) f.type_filters = { filters: typeFilters };
   if (Object.keys(misc).length) f.misc_filters = { filters: misc };
   if (Object.keys(f).length) query.filters = f;
-  const q = encodeURIComponent(JSON.stringify({ query, sort: { price: "asc" } }));
-  return `${TRADE_SITE}/trade2/search/poe2/${encodeURIComponent(league)}?q=${q}`;
+  return { query, sort: { price: "asc" } };
+}
+
+export interface TradeListing {
+  amount: number;
+  currency: string;
+  /** the price in the primary currency (Divine Orbs), when the currency is known */
+  value?: number;
+  ilvl?: number;
+  corrupted?: boolean;
+  /** when it was listed (ms) */
+  indexed?: number;
+  account?: string;
+}
+
+export interface ListingSummary {
+  /** a fair asking price: the median of the cheapest few, ignoring a lone underpriced one */
+  estimate?: number;
+  low?: number;
+  /** how many listings matched in all */
+  total: number;
+  listings: TradeListing[];
+}
+
+/** Turn the cheapest listings of a search into a price estimate. */
+export function summariseListings(listings: TradeListing[], total: number): ListingSummary {
+  const priced = listings.filter((l) => l.value !== undefined).sort((a, b) => a.value! - b.value!);
+  if (!priced.length) return { total, listings };
+  // a single listing far below the next is usually a mistake or bait: skip it
+  const start = priced.length >= 3 && priced[0].value! < priced[1].value! * 0.5 ? 1 : 0;
+  const few = priced.slice(start, start + 5).map((l) => l.value!);
+  const estimate = few[Math.floor((few.length - 1) / 2)];
+  return { estimate, low: priced[start].value, total, listings };
 }
 
 // ---- pricing what's on screen (the Ritual altar's favours) ----

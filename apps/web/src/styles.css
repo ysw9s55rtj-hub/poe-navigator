@@ -698,3 +698,8 @@ html.hud-mode, html.hud-mode body { background: transparent; overflow: hidden; }
 .tip-root { padding: 4px; }
 .tip-root .ov-price { position: static; }
 .rt-head { display: flex; justify-content: space-between; align-items: center; }
+.ts-res { display: flex; flex-direction: column; gap: 4px; }
+.ts-est b { font-size: 20px; }
+.ts-list { width: 100%; font-size: 12px; border-collapse: collapse; }
+.ts-list td { padding: 1px 4px; }
+.ts-list td.num { text-align: right; font-variant-numeric: tabular-nums; }

@@ -97,7 +97,7 @@ export function PriceCheckPage() {
               ) : (
                 result && <div className="muted">{result.reason}</div>
               )}
-              {result && (result.trade || parsed.rarity === "Unique") && league && <TradeSearch parsed={parsed} league={league} />}
+              {result && (result.trade || parsed.rarity === "Unique") && league && <TradeSearch parsed={parsed} league={league} overviews={data} />}
               {result && result.variants.length > 0 && ov && (
                 <>
                   <h4>Other versions</h4>

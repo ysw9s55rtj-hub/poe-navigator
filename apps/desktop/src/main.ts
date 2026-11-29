@@ -11,7 +11,7 @@ import { parseClientLog, parseItemText } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
 import { copyItem, foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys, warmKeys } from "./keys";
 import { scanScreen } from "./scan";
-import { isSignedIn, signIn, signOut, syncListed } from "./trade";
+import { isSignedIn, searchPrices, signIn, signOut, syncListed } from "./trade";
 import { download, findUpdate, runInstaller, type UpdateInfo } from "./update";
 
 // A fixed port keeps the page's origin stable, so saved searches and settings in localStorage persist.
@@ -49,6 +49,7 @@ function freePort(preferred: number): Promise<number> {
 }
 
 async function startServer(): Promise<string> {
+  process.env.POE_NAV_VERSION = app.getVersion();
   serveWebApp(join(__dirname, "../web"));
   const port = await freePort(PREFERRED_PORT);
   await new Promise<void>((resolve) => serve({ fetch: api.fetch, port, hostname: "127.0.0.1" }, () => resolve()));
@@ -272,6 +273,13 @@ ipcMain.handle("trade:stats", async () => {
     return r.ok ? await r.json() : undefined;
   } catch {
     return undefined;
+  }
+});
+ipcMain.handle("trade:prices", async (_e, league: string, query: unknown) => {
+  try {
+    return await searchPrices(league, query, settings.contact ?? "");
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
   }
 });
 ipcMain.handle("price:hide", () => hideTip());

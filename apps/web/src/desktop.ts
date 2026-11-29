@@ -61,6 +61,8 @@ export interface DesktopBridge {
   onPrice(cb: (r: { view: string; text?: string; lines?: string[]; error?: string }) => void): () => void;
   resizePrice(height: number): Promise<void>;
   hidePrice(): Promise<void>;
+  /** search the trade site and fetch the cheapest listings */
+  tradePrices(league: string, query: unknown): Promise<{ id?: string; total: number; listings: import("@poe-nav/core").TradeListing[]; error?: undefined } | { error: string }>;
   /** the trade site's stat list (undefined if the site refused) */
   tradeStats(): Promise<import("@poe-nav/core").TradeStatsFile | undefined>;
   moveHud(dx: number, dy: number, done?: boolean): Promise<void>;

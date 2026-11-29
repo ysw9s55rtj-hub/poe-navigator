@@ -51,10 +51,9 @@ function TradeSync({ league, onEntries }: { league: string; onEntries: (e: Stash
         </>
       ) : (
         <>
-          {!status.contact && <div className="st-warn">Add a contact email or URL under Settings → Trade site first. GGG asks every tool to send one.</div>}
           <div className="st-inline">
             <input placeholder="Account name, e.g. Eren#1234" value={account} onChange={(e) => setAccount(e.target.value)} />
-            <button className="primary" disabled={busy || !account.trim() || !status.contact} onClick={sync}>{busy ? "Reading…" : "Read listed items"}</button>
+            <button className="primary" disabled={busy || !account.trim()} onClick={sync}>{busy ? "Reading…" : "Read listed items"}</button>
           </div>
           {busy && progress && <div className="cg-bar"><div style={{ width: `${progress.total ? (100 * progress.done) / progress.total : 0}%` }} /></div>}
           <button className="linkish small" onClick={async () => setStatus({ ...status, ...(await desktop!.tradeSignOut()) })}>Sign out</button>

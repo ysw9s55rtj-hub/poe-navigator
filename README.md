@@ -1,8 +1,20 @@
 # POE Navigator
 
-A Path of Exile 2 companion toolkit: live economy prices, a market heatmap, trade-opportunity finder, stash-search regex builders, a pasted-item price checker and a loot filter editor with price-based auto tiers. It also has a crafting simulator and a Windows overlay app. See `PLAN.md`.
+A personal Path of Exile 2 toolkit: live economy prices, a price checker for any item, stash value, a crafting bench with an exact best-route solver, a campaign guide, stash-search regex builders, a loot filter editor and a Windows overlay that brings these into the game.
+
+> **This is a personal project, built for one player's own use.** It isn't a product, isn't offered to other players and has no support. The code is public so the tool can update itself and so its trade-site requests can point somewhere that explains them (see [Trade site use](#trade-site-use)). If you've arrived here from a request in your logs, the next section is for you.
 
 POE Navigator is a fan project and is not affiliated with or endorsed by Grinding Gear Games.
+
+## Trade site use
+
+The desktop app makes a small number of requests to pathofexile.com's trade site on behalf of its one user:
+
+- **Price checks** (Ctrl+D on a rare or unique): one search for the item's base and the mods the user ticked, then one fetch of the cheapest listings. These only happen when the user presses the key, never in the background.
+- **Listed items** (Stash page, on request): reads the user's own listings.
+- **The stat list** (`/api/trade2/data/stats`): fetched at most once a day.
+
+Every request follows the rate-limit headers the site sends back, keeping a request of headroom in every window. If the site asks it to slow down (429), it waits as long as asked. If the site refuses it (403), it stops making requests for the rest of the session. Requests identify themselves with the User-Agent `poe-navigator/<version> (+https://github.com/ysw9s55rtj-hub/poe-navigator)`, which points to this page. Anyone at Grinding Gear Games with a concern can open an issue on this repository, and the feature will be changed or switched off.
 
 ## Layout
 
@@ -78,5 +90,22 @@ The route and notes come from the [PoE2 Guide by domistae](https://github.com/do
 ## Data
 
 - Prices: poe.ninja PoE2 API (`/poe2/api/economy/exchange/...` for exchange items, `/poe2/api/economy/stash/...` for uniques), in Divine Orbs, cached for 10 minutes.
-- Campaign route: [domistae/poe2-leveling](https://github.com/domistae/poe2-leveling), MIT.
-- Regex mod lists in `packages/core/src/mods.ts` are a hand-written starter set and need checking against the game. They'll be generated from the official trade stats data in phase 2.
+- Mod data for crafting: Path of Building Community's PoE2 exports (MIT).
+- Waystone, tablet and relic mods for the regex builders: generated from RePoE's PoE2 data by `scripts/build-regex-data.mjs`.
+- Campaign route: [domistae/poe2-leveling](https://github.com/domistae/poe2-leveling) (MIT).
+- Trade searches: the official trade site, as described in [Trade site use](#trade-site-use).
+
+## Credits and thanks
+
+This tool stands on other people's work, and it wouldn't exist without them:
+
+- **Grinding Gear Games**, for Path of Exile 2 and for the trade site. All game data, names and item art are theirs.
+- **[poe.ninja](https://poe.ninja)** (Rasmus Kristensen), for the economy data behind every price here, which makes most of this toolkit possible.
+- **[Path of Building Community](https://github.com/PathOfBuildingCommunity)**, whose MIT-licensed PoE2 data the crafting bench is built on.
+- **[RePoE](https://github.com/repoe-fork)** maintainers, for the PoE2 game data exports used for the regex mod lists.
+- **[domistae](https://github.com/domistae/poe2-leveling)**, for the campaign route and notes (MIT, Copyright (c) 2026 domistae).
+- **[Mobalytics](https://mobalytics.gg/poe-2)**, whose campaign layout guides the zone directions link to.
+- The authors of the community overlays, crafting calculators and atlas tools whose ideas shaped this one. No code was copied from them, but the ideas are theirs, and the PoE community is better for their work.
+- Windows' built-in text recognition (Windows.Media.Ocr) reads item labels, stash counts and Ritual favours.
+
+Thank you all.

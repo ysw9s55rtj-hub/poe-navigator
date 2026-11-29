@@ -17,9 +17,12 @@ import {
   ninjaDetailsUrl,
   toDivineSeries,
   type PricePoint,
+  tradeUserAgent,
 } from "@poe-nav/core";
 
 const USER_AGENT = process.env.POE_NAV_USER_AGENT ?? "poe-navigator/0.1";
+// the desktop app sets its own version here before starting the server
+const SERVER_VERSION = () => process.env.POE_NAV_VERSION ?? "dev";
 const TTL_MS = Number(process.env.CACHE_TTL_MS ?? 10 * 60 * 1000);
 
 type Entry = { at: number; value: unknown; pending?: Promise<unknown>; ttl?: number };
@@ -95,7 +98,7 @@ let tradeStats: { at: number; body: unknown } | undefined;
 app.get("/api/trade-stats", async (c) => {
   if (!tradeStats || Date.now() - tradeStats.at > 24 * 60 * 60 * 1000) {
     try {
-      const res = await fetch("https://www.pathofexile.com/api/trade2/data/stats", { headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
+      const res = await fetch("https://www.pathofexile.com/api/trade2/data/stats", { headers: { "User-Agent": tradeUserAgent(SERVER_VERSION()), Accept: "application/json" } });
       if (!res.ok) throw new Error(`trade site answered ${res.status}`);
       tradeStats = { at: Date.now(), body: await res.json() };
     } catch (e) {

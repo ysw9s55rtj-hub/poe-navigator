@@ -158,7 +158,7 @@ function PricePopup({ text, cursor, inline, refresh }: { text: string; cursor?: 
         )
       )}
       {!parsed && <div className="muted">Nothing was copied. Point at an item in game and press the price check key again.</div>}
-      {parsed && result && (result.trade || parsed.rarity === "Unique") && league && <TradeSearch parsed={parsed} league={league} compact />}
+      {parsed && result && (result.trade || parsed.rarity === "Unique") && league && <TradeSearch parsed={parsed} league={league} compact overviews={data} />}
       {parsed && result?.match && (
         <button className="ov-add-stash" disabled={added || !league} onClick={() => { addCopiedText(league, text); setAdded(true); }}>
           {added ? "Added to stash value" : "Add to stash value"}
@@ -277,10 +277,10 @@ function SettingsView() {
       <label className="check"><input type="checkbox" checked={s.watchClipboard} onChange={(e) => save({ ...s, watchClipboard: e.target.checked })} /> Price any item I copy with Ctrl + C</label>
       <h3>Trade site</h3>
       <label className="ov-field">
-        <span>Contact email or URL</span>
-        <input defaultValue={s.contact ?? ""} placeholder="you@example.com or a project page" onBlur={(e) => e.target.value !== (s.contact ?? "") && save({ ...s, contact: e.target.value.trim() })} />
+        <span>Extra contact (optional)</span>
+        <input defaultValue={s.contact ?? ""} placeholder="Leave empty to send only the project page" onBlur={(e) => e.target.value !== (s.contact ?? "") && save({ ...s, contact: e.target.value.trim() })} />
       </label>
-      <div className="muted small">Sent with requests to pathofexile.com when the Stash page reads your listed items, as GGG asks of every tool. It isn't sent anywhere else.</div>
+      <div className="muted small">Requests to pathofexile.com (price checks of rares and uniques, and reading your listed items) name this app and link to its project page, as GGG asks of every tool. Anything typed here is added to that. It isn't sent anywhere else.</div>
       <h3>Updates</h3>
       <label className="check"><input type="checkbox" checked={s.autoUpdate !== false} onChange={(e) => save({ ...s, autoUpdate: e.target.checked })} /> Download new versions automatically and install them when I restart</label>
       <div className="toolbar">

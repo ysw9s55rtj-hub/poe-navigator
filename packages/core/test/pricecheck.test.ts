@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseItemText, priceCheck, priceScreenText, tradeMods, tradeSearchUrl, tradeStatIndex, type Overview } from "../src/index.ts";
+import { parseItemText, priceCheck, priceScreenText, summariseListings, tradeMods, tradeQuery, tradeSearchUrl, tradeStatIndex, tradeUserAgent, type Overview } from "../src/index.ts";
 
 const ov = (category: string, items: Partial<Overview["items"][0]>[]): Overview => ({
   league: "L", category, primary: "divine", rates: { divine: 1 }, fetchedAt: "",
@@ -85,5 +85,25 @@ describe("pricing the Ritual altar", () => {
     const lines = ["Favours", "Omen of Whittling", "Omen of Light 840", "Exalted Orb", "Defer 120 Tribute", "Omen of Lighf"];
     const r = priceScreenText(lines, OVS);
     expect(r.map((x) => [x.name, x.count])).toEqual([["Omen of Light", 2], ["Omen of Whittling", 1], ["Exalted Orb", 1]]);
+  });
+});
+
+describe("trade site prices", () => {
+  it("estimates from the cheapest listings, skipping a lone bait price", () => {
+    const l = (value: number) => ({ amount: value, currency: "divine", value });
+    const s = summariseListings([l(0.1), l(2), l(2.5), l(3), l(4), l(9), l(20)], 40);
+    expect(s.low).toBe(2);
+    expect(s.estimate).toBe(3);
+    expect(s.total).toBe(40);
+    expect(summariseListings([], 0).estimate).toBeUndefined();
+  });
+  it("names the project page in the User-Agent", () => {
+    expect(tradeUserAgent("0.2.40")).toBe("poe-navigator/0.2.40 (+https://github.com/ysw9s55rtj-hub/poe-navigator)");
+    expect(tradeUserAgent("0.2.40", "me@x.y")).toContain("; contact: me@x.y)");
+  });
+  it("builds the same query for the API as for the page address", () => {
+    const p = parseItemText(RARE)!;
+    const mods = tradeMods(p, tradeStatIndex(STATS));
+    expect(JSON.parse(decodeURIComponent(tradeSearchUrl(p, "L", mods).split("?q=")[1]))).toEqual(tradeQuery(p, mods));
   });
 });

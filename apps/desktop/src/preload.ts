@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("poenav", {
     return () => ipcRenderer.removeListener("price:show", fn);
   },
   tradeStats: () => ipcRenderer.invoke("trade:stats"),
+  tradePrices: (league: string, query: unknown) => ipcRenderer.invoke("trade:prices", league, query),
   hidePrice: () => ipcRenderer.invoke("price:hide"),
   resizePrice: (height: number) => ipcRenderer.invoke("price:resize", height),
   moveHud: (dx: number, dy: number, done?: boolean) => ipcRenderer.invoke("hud:move", dx, dy, done),
