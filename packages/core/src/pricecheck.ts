@@ -212,13 +212,15 @@ export function summariseListings(listings: TradeListing[], total: number): List
   return { estimate, low: priced[start].value, total, listings };
 }
 
-// ---- pricing what's on screen (the Ritual altar's favours) ----
+// ---- pricing what's on screen: Ritual favours, rune and other reward windows, vendors ----
 
 export interface ScreenPrice {
   name: string;
   item: PriceItem;
   /** how many times it was read on screen */
   count: number;
+  /** items in all, counting stacks read as "20x Chaos Orb" */
+  qty: number;
 }
 
 /** Price every known item name read off the screen, most valuable first. */
@@ -236,8 +238,9 @@ export function priceScreenText(lines: string[], overviews: Overview[]): ScreenP
     const item = byName.get(norm(hit.baseType));
     if (!item) continue;
     const had = out.get(item.name);
-    if (had) had.count++;
-    else out.set(item.name, { name: item.name, item, count: 1 });
+    const n = hit.stackSize ?? 1;
+    if (had) { had.count++; had.qty += n; }
+    else out.set(item.name, { name: item.name, item, count: 1, qty: n });
   }
   return [...out.values()].sort((a, b) => b.item.value - a.item.value);
 }

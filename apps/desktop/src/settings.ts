@@ -13,7 +13,7 @@ export interface Hotkeys {
   regex: string;
   lootFilter: string;
   campaign: string;
-  /** price every Ritual favour on screen */
+  /** price everything on screen (Ritual favours, reward windows, vendors) */
   ritual: string;
   /** save a picture of the map for the zone you're in (campaign layouts) */
   layoutSnap: string;

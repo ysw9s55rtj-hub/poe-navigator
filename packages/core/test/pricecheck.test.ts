@@ -86,6 +86,10 @@ describe("pricing the Ritual altar", () => {
     const r = priceScreenText(lines, OVS);
     expect(r.map((x) => [x.name, x.count])).toEqual([["Omen of Light", 2], ["Omen of Whittling", 1], ["Exalted Orb", 1]]);
   });
+  it("counts stacks in reward windows", () => {
+    const r = priceScreenText(["Choose a reward", "20x Exalted Orb", "Divine Orb"], OVS);
+    expect(r.map((x) => [x.name, x.qty])).toEqual([["Divine Orb", 1], ["Exalted Orb", 20]]);
+  });
 });
 
 describe("trade site prices", () => {

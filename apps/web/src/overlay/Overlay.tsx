@@ -169,25 +169,25 @@ function PricePopup({ text, cursor, inline, refresh }: { text: string; cursor?: 
   );
 }
 
-// ---- the Ritual altar: every favour on screen, priced ----
+// ---- everything on screen, priced: Ritual favours, rune and other reward windows, vendors ----
 function RitualPopup({ lines, error, refresh }: { lines: string[]; error?: string; refresh?: number }) {
   const { data, loading } = useAllPrices(true, refresh);
   const ov = data[0];
   const found = useMemo(() => (data.length ? priceScreenText(lines, data) : []), [lines, data]);
-  const best = found[0]?.item.value ?? 0;
+  const best = Math.max(0, ...found.map((f) => f.item.value * f.qty));
   return (
     <div className="ov-price" style={{ width: 340 }}>
-      <div className="ov-price-name rt-head">Ritual favours <button className="st-ghost" onClick={() => desktop?.hidePrice()} title="Close">✕</button></div>
+      <div className="ov-price-name rt-head">On screen{found.length > 0 && ov && <span className="muted small">worth <Price value={found.reduce((a, f) => a + f.item.value * f.qty, 0)} primary={ov.primary} rates={ov.rates} /> in all</span>}<button className="st-ghost" onClick={() => desktop?.hidePrice()} title="Close">✕</button></div>
       {loading && <div className="muted">Loading prices…</div>}
       {error && <div className="down">{error}</div>}
-      {!loading && !found.length && <div className="muted">No priced items found on screen. Open the Ritual altar's favours (or deferred favours) first.</div>}
+      {!loading && !found.length && <div className="muted">No priced items found on screen. Open the window first: Ritual favours, a reward choice, a vendor or a stash tab.</div>}
       {ov && found.length > 0 && (
         <ul className="rt-list">
-          {found.map((f) => (
-            <li key={f.name} className={f.item.value >= best * 0.5 ? "top" : ""}>
+          {[...found].sort((a, b) => b.item.value * b.qty - a.item.value * a.qty).map((f) => (
+            <li key={f.name} className={f.item.value * f.qty >= best * 0.5 ? "top" : ""}>
               {f.item.icon && <img src={`/api/icon?u=${encodeURIComponent(f.item.icon)}`} alt="" />}
-              <span className="nm">{f.name}{f.count > 1 && <small className="muted"> ×{f.count}</small>}</span>
-              <span className="num"><Price value={f.item.value} primary={ov.primary} rates={ov.rates} /></span>
+              <span className="nm">{f.name}{f.qty > 1 && <small className="muted"> ×{f.qty}</small>}</span>
+              <span className="num" title={f.qty > 1 ? "Price for all of them" : undefined}><Price value={f.item.value * f.qty} primary={ov.primary} rates={ov.rates} /></span>
             </li>
           ))}
         </ul>
@@ -245,7 +245,7 @@ function SettingsView() {
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
     ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"], ["layoutSnap", "Save the map for this zone (campaign layouts)"],
-    ["ritual", "Price the Ritual altar's favours"],
+    ["ritual", "Price everything on screen (Ritual favours, rewards, vendors)"],
   ];
   return (
     <div className="ov-settings">
@@ -301,7 +301,7 @@ function Welcome({ hotkeys, open }: { hotkeys?: Hotkeys; open: (v: View) => void
       <ul>
         <li><kbd>{pretty(hotkeys?.launcher)}</kbd> opens the launcher with every tool</li>
         <li><kbd>{pretty(hotkeys?.priceCheck)}</kbd> prices the item under your cursor</li>
-        <li><kbd>{pretty(hotkeys?.ritual)}</kbd> prices every favour at a Ritual altar</li>
+        <li><kbd>{pretty(hotkeys?.ritual)}</kbd> prices everything on screen: Ritual favours, reward choices, vendors</li>
         <li><kbd>Shift + 1…8</kbd> pastes your saved regex searches</li>
       </ul>
       <p className="muted small">Run Path of Exile 2 in windowed fullscreen so overlays can show on top of it.</p>
