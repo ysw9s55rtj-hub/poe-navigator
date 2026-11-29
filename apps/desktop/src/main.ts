@@ -7,10 +7,11 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { basename, dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { app as api, serveWebApp } from "@poe-nav/server";
-import { parseClientLog, parseItemText } from "@poe-nav/core";
+import { parseClientLog, parseItemText, zoneKey } from "@poe-nav/core";
 import { DEFAULTS, loadSettings, saveSettings, type Settings } from "./settings";
 import { copyItem, foregroundProcess, gameExePath, isGameProcess, sendKeys, sleep, stopKeys, warmKeys } from "./keys";
 import { scanScreen } from "./scan";
+import { addLayoutImage, deleteLayout, listLayouts, snapLayout } from "./layouts";
 import { isSignedIn, searchPrices, signIn, signOut, syncListed } from "./trade";
 import { download, findUpdate, runInstaller, type UpdateInfo } from "./update";
 
@@ -168,6 +169,48 @@ ipcMain.handle("trade:sync", async (e, account: string, league: string) => {
 });
 
 // "Full guide" from the small window opens the big one in the overlay
+// ---- zone layouts: a picture of the map when you reach the exit, saved per zone ----
+
+/** the zone the game log says you're in, as a campaign zone key */
+async function currentZoneKey(): Promise<{ key: string; name: string } | undefined> {
+  const path = await clientLogPath();
+  if (!path) return undefined;
+  const name = parseClientLog(readTail(path)).name;
+  return name ? { key: zoneKey(name), name } : undefined;
+}
+
+const broadcast = (channel: string, ...args: unknown[]) => {
+  for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(channel, ...args);
+};
+
+async function snapCurrentZone(zone?: string) {
+  const z = zone ? { key: zone, name: zone } : await currentZoneKey();
+  if (!z) return { error: "Couldn't tell which zone you're in. Enter a zone first (the game log must be readable)." };
+  const hidden = [hud, overlay].filter((w): w is BrowserWindow => !!w && w.isVisible());
+  for (const w of hidden) w.hide();
+  await sleep(120);
+  try {
+    const shot = await snapLayout(z.key);
+    broadcast("layout:changed", z.key);
+    return { zone: z.key, shot };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    for (const w of hidden) (w === hud ? w.showInactive() : w.show());
+  }
+}
+
+ipcMain.handle("layout:snap", (_e, zone?: string) => snapCurrentZone(zone));
+ipcMain.handle("layout:list", (_e, zone: string) => listLayouts(zone));
+ipcMain.handle("layout:add", (_e, zone: string, dataUrl: string) => {
+  addLayoutImage(zone, dataUrl);
+  broadcast("layout:changed", zone);
+});
+ipcMain.handle("layout:delete", (_e, zone: string, name: string) => {
+  deleteLayout(zone, name);
+  broadcast("layout:changed", zone);
+});
+
 ipcMain.handle("hud:expand", () => showOverlay({ view: "campaign" }));
 
 export type ShowRequest = { view: string; text?: string; cursor?: { x: number; y: number } };
@@ -376,6 +419,7 @@ function registerHotkeys() {
   bind(h.lootFilter, () => showOverlay({ view: "loot-filter" }));
   bind(h.campaign, () => toggleHud());
   bind(h.ritual, () => void priceRitual());
+  bind(h.layoutSnap, () => void snapCurrentZone());
   if (h.regexSlots) for (let i = 1; i <= 8; i++) bind(`Shift+${i}`, () => void pasteRegex(i));
 }
 

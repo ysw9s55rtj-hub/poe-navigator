@@ -244,7 +244,7 @@ function SettingsView() {
   if (!s) return <div className="ov-panel-body pad muted">Loading…</div>;
   const rows: [keyof Hotkeys, string][] = [
     ["launcher", "Open the launcher"], ["priceCheck", "Price check the hovered item"], ["economy", "Economy"],
-    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"],
+    ["invest", "Invest"], ["regex", "Regex"], ["lootFilter", "Loot filter"], ["campaign", "Small in-game campaign guide"], ["layoutSnap", "Save the map for this zone (campaign layouts)"],
     ["ritual", "Price the Ritual altar's favours"],
   ];
   return (

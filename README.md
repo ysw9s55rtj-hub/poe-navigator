@@ -85,6 +85,8 @@ The **Campaign** page has the whole route for Acts I–IV and the Interludes as 
 
 In the desktop app, Ctrl+Shift+G toggles a small guide (300 px wide) that stays on screen while you play: the zone you're in, its next few steps (click to tick), an over/under-level warning and the next zone. It's its own little window that never takes focus, so the game keeps your keyboard and the guide stays up while you use the other tools. Drag its title bar to move it; the position is remembered. It reads `Client.txt`, so it moves along by itself as you go through the campaign (repeat visits to a town move forward, hideouts and maps are ignored). ⤢ opens the full guide.
 
+**Zone directions.** PoE2 zones pick from a few layout variants, so fixed directions don't exist. Instead, every zone has a line for your own directions, and you can save pictures of its map: open the map (Tab) where the exit is and press **Ctrl+Shift+L** (or 📷 in the small guide). The app snaps the middle of the screen and keeps the last 8 per zone (in the app's data folder). Next time you enter the zone, the small guide shows your directions and saved maps, so you can tell which layout you're in. On the website you can add map screenshots by hand. Each act also links to Mobalytics' pictures of every layout variant.
+
 The route and notes come from the [PoE2 Guide by domistae](https://github.com/domistae/poe2-leveling) (MIT licence, Copyright (c) 2026 domistae). `node scripts/build-campaign-data.mjs [commit]` turns their act pages into `apps/web/public/data/campaign-poe2.json`; our app draws it with its own UI. Corrections are best sent upstream so everyone benefits.
 
 ## Data

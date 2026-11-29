@@ -40,6 +40,15 @@ contextBridge.exposeInMainWorld("poenav", {
   resizePrice: (height: number) => ipcRenderer.invoke("price:resize", height),
   moveHud: (dx: number, dy: number, done?: boolean) => ipcRenderer.invoke("hud:move", dx, dy, done),
   expandHud: () => ipcRenderer.invoke("hud:expand"),
+  snapLayout: (zone?: string) => ipcRenderer.invoke("layout:snap", zone),
+  listLayouts: (zone: string) => ipcRenderer.invoke("layout:list", zone),
+  deleteLayout: (zone: string, name: string) => ipcRenderer.invoke("layout:delete", zone, name),
+  addLayout: (zone: string, dataUrl: string) => ipcRenderer.invoke("layout:add", zone, dataUrl),
+  onLayoutChanged: (cb: (zone: string) => void) => {
+    const fn = (_e: unknown, z: string) => cb(z);
+    ipcRenderer.on("layout:changed", fn);
+    return () => ipcRenderer.removeListener("layout:changed", fn);
+  },
   tradeStatus: () => ipcRenderer.invoke("trade:status"),
   tradeSignIn: () => ipcRenderer.invoke("trade:signin"),
   tradeSignOut: () => ipcRenderer.invoke("trade:signout"),
