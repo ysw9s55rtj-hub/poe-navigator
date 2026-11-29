@@ -13,6 +13,8 @@ export interface Hotkeys {
   regex: string;
   lootFilter: string;
   campaign: string;
+  /** price every Ritual favour on screen */
+  ritual: string;
   /** save a picture of the map for the zone you're in (campaign layouts) */
   layoutSnap: string;
   /** paste saved regex searches into the game's search box: Shift+1 … Shift+8 */
@@ -44,6 +46,7 @@ export const DEFAULTS: Settings = {
     regex: "Shift+Space",
     lootFilter: "Control+Shift+F",
     campaign: "Control+Shift+G",
+    ritual: "Control+Shift+R",
     layoutSnap: "Control+Shift+L",
     regexSlots: true,
   },

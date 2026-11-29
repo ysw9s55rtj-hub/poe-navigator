@@ -17,9 +17,12 @@ import {
   ninjaDetailsUrl,
   toDivineSeries,
   type PricePoint,
+  tradeUserAgent,
 } from "@poe-nav/core";
 
 const USER_AGENT = process.env.POE_NAV_USER_AGENT ?? "poe-navigator/0.1";
+// the desktop app sets its own version here before starting the server
+const SERVER_VERSION = () => process.env.POE_NAV_VERSION ?? "dev";
 const TTL_MS = Number(process.env.CACHE_TTL_MS ?? 10 * 60 * 1000);
 
 type Entry = { at: number; value: unknown; pending?: Promise<unknown>; ttl?: number };
@@ -87,6 +90,23 @@ app.get("/api/icon", async (c) => {
     icons.set(url.href, hit);
   }
   return c.body(hit.body, 200, { "Content-Type": hit.type, "Cache-Control": "public, max-age=604800" });
+});
+
+// The trade site's stat list, so a price check can open a search with the item's mods ticked.
+// One small public file, fetched at most once a day. If the site refuses, searches go without mods.
+let tradeStats: { at: number; body: unknown } | undefined;
+app.get("/api/trade-stats", async (c) => {
+  if (!tradeStats || Date.now() - tradeStats.at > 24 * 60 * 60 * 1000) {
+    try {
+      const res = await fetch("https://www.pathofexile.com/api/trade2/data/stats", { headers: { "User-Agent": tradeUserAgent(SERVER_VERSION()), Accept: "application/json" } });
+      if (!res.ok) throw new Error(`trade site answered ${res.status}`);
+      tradeStats = { at: Date.now(), body: await res.json() };
+    } catch (e) {
+      if (!tradeStats) return c.json({ error: String(e) }, 502);
+    }
+  }
+  c.header("Cache-Control", "public, max-age=3600");
+  return c.json(tradeStats.body);
 });
 
 app.get("/api/categories", (c) => c.json(CATEGORIES));

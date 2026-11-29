@@ -9,6 +9,8 @@ export interface Hotkeys {
   regex: string;
   lootFilter: string;
   campaign: string;
+  /** price every Ritual favour on screen */
+  ritual: string;
   layoutSnap: string;
   regexSlots: boolean;
 }
@@ -56,6 +58,14 @@ export interface DesktopBridge {
   /** show or hide the small in-game campaign guide (toggles when on is left out) */
   toggleHud(on?: boolean): Promise<boolean>;
   resizeHud(height: number): Promise<void>;
+  /** the small price window: what to show, and its height */
+  onPrice(cb: (r: { view: string; text?: string; lines?: string[]; error?: string }) => void): () => void;
+  resizePrice(height: number): Promise<void>;
+  hidePrice(): Promise<void>;
+  /** search the trade site and fetch the cheapest listings */
+  tradePrices(league: string, query: unknown): Promise<{ id?: string; total: number; listings: import("@poe-nav/core").TradeListing[]; error?: undefined } | { error: string }>;
+  /** the trade site's stat list (undefined if the site refused) */
+  tradeStats(): Promise<import("@poe-nav/core").TradeStatsFile | undefined>;
   moveHud(dx: number, dy: number, done?: boolean): Promise<void>;
   /** open the full campaign guide in the overlay */
   expandHud(): Promise<void>;
